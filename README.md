@@ -11,7 +11,7 @@
 | 03 | [Asystent AI obsługi klienta](03-asystent-ai-obslugi-klienta) | Jak odpowiadać klientom od razu, ale bez ryzyka? | Claude API, RAG, guardrails, ewaluacja, FastAPI, Make | [czat](https://stanczuq.github.io/portfolio/03-asystent-ai-obslugi-klienta/web/) |
 
 Projekty korzystają z tych samych danych: ten sam katalog produktów, wyprzedana kreatyna `KRE-500`, która w projekcie 1 wywołuje alert braku towaru na Allegro,
-w projekcie 2 kieruje zamówienie na trasę „brak towaru”, a w projekcie 3 asystent odpowiada klientowi, kiedy wróci na stan.
+w projekcie 2 kieruje zamówienie na trasę „brak towaru” (a bramka webhooków z projektu 2 potwierdza alert z raportu stanem magazynu, zanim raport trafi na maila i Slacka), a w projekcie 3 asystent odpowiada klientowi, kiedy wróci na stan.
 
 ## Uruchomienie lokalne
 

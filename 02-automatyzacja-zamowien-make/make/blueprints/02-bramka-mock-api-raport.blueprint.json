@@ -1,0 +1,399 @@
+{
+  "name": "VitaForge · 02 Bramka webhooków: Mock API + raport tygodniowy",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": null,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "scope": "roundtrip",
+        "variables": [
+          {
+            "name": "doc_id",
+            "value": "{{floor(random * 900000) + 100000}}"
+          },
+          {
+            "name": "tracking",
+            "value": "65{{formatDate(now; \"YYMMDDHHmmssSSS\")}}{{floor(random * 9000000) + 1000000}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "filter": {
+                "name": "Faktura (Fakturownia)",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.mock}}",
+                      "b": "invoice",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "body": "{\n  \"id\": {{2.doc_id}},\n  \"number\": \"FV/{{formatDate(now; \"YYYY/MM\")}}/{{2.doc_id}}\",\n  \"kind\": \"vat\",\n  \"status\": \"issued\",\n  \"buyer_name\": \"{{1.invoice.buyer_name}}\",\n  \"oid\": \"{{1.invoice.oid}}\",\n  \"view_url\": \"https://vitaforge-demo.fakturownia.pl/invoice/{{2.doc_id}}\"\n}",
+                "status": "201",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -300
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "filter": {
+                "name": "Przesyłka (InPost ShipX)",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.mock}}",
+                      "b": "shipment",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "body": "{\n  \"id\": {{2.doc_id}},\n  \"status\": \"created\",\n  \"service\": \"{{1.service}}\",\n  \"tracking_number\": \"{{2.tracking}}\",\n  \"reference\": \"{{1.reference}}\"\n}",
+                "status": "201",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -150
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 10,
+              "module": "google-sheets:filterRows",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "filter": {
+                "name": "Raport tygodniowy (projekt 1)",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.kind}}",
+                      "b": "weekly_report",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "from": "drive",
+                "limit": 100,
+                "sheetId": "Magazyn",
+                "spreadsheetId": "TWOJE_ID_ARKUSZA",
+                "tableFirstRow": "A1:Z1",
+                "includesHeaders": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 50,
+                  "name": "Magazyn (projekt 2)"
+                }
+              }
+            },
+            {
+              "id": 11,
+              "module": "builtin:BasicAggregator",
+              "version": 1,
+              "parameters": {
+                "feeder": 10
+              },
+              "mapper": {
+                "sku": "{{10.`0`}}",
+                "line": "{{10.`0`}} {{10.`1`}}: stan w magazynie {{10.`5`}} szt.{{if(10.`10`; \", status u dostawcy: \"; \"\")}}{{10.`10`}}{{if(10.`11`; \" \"; \"\")}}{{10.`11`}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 50,
+                  "name": "Stany produktów"
+                }
+              }
+            },
+            {
+              "id": 12,
+              "module": "util:SetVariables",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "scope": "roundtrip",
+                "variables": [
+                  {
+                    "name": "stock_txt",
+                    "value": "{{join(map(11.array; \"line\"; \"sku\"; 1.stockout_skus); \"; \")}}"
+                  },
+                  {
+                    "name": "stock_html",
+                    "value": "{{if(1.stockout_skus; \"<div style='margin-top:10px;padding:10px 12px;background:#eef4fb;border-left:4px solid #2a78d6;font-size:13px'><b>Potwierdzenie z magazynu (automatyzacja zamówień):</b> \"; \"\")}}{{join(map(11.array; \"line\"; \"sku\"; 1.stockout_skus); \"; \")}}{{if(1.stockout_skus; \"</div>\"; \"\")}}"
+                  },
+                  {
+                    "name": "slack_stock",
+                    "value": "{{if(1.stockout_skus; \":package: Magazyn: \"; \"\")}}{{join(map(11.array; \"line\"; \"sku\"; 1.stockout_skus); \"; \")}}"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 50,
+                  "name": "Potwierdzenie braków"
+                }
+              }
+            },
+            {
+              "id": 13,
+              "module": "google-email:sendAnEmail",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "to": [
+                  "TWOJ_EMAIL@example.com"
+                ],
+                "subject": "Raport sprzedaży VitaForge {{1.week}}: {{1.revenue}} zł ({{1.revenue_change_pct}}% t/t), alerty krytyczne: {{1.critical_alerts}}",
+                "bodyType": "rawHtml",
+                "content": "{{replace(1.email_html; \"<!--MAKE_STOCK-->\"; 12.stock_html)}}",
+                "attachments": [
+                  {
+                    "filename": "{{1.report_pdf.name}}",
+                    "data": "{{1.report_pdf.data}}"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 50,
+                  "name": "E-mail z raportem PDF"
+                }
+              }
+            },
+            {
+              "id": 14,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "#sprzedaz",
+                "text": "{{1.slack_text}}\n{{12.slack_stock}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": 50,
+                  "name": "Slack #sprzedaz"
+                }
+              }
+            },
+            {
+              "id": 15,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "mode": "map",
+                "sheetId": "KPI tygodniowe",
+                "spreadsheetId": "TWOJE_ID_ARKUSZA",
+                "tableFirstRow": "A1:Z1",
+                "valueInputOption": "USER_ENTERED",
+                "insertUnformatted": false,
+                "values": {
+                  "0": "{{1.week}}",
+                  "1": "{{1.date_from}}",
+                  "2": "{{1.date_to}}",
+                  "3": "{{1.revenue}}",
+                  "4": "{{1.revenue_change_pct}}",
+                  "5": "{{1.orders}}",
+                  "6": "{{1.mer}}",
+                  "7": "{{1.gross_margin_pct}}",
+                  "8": "{{1.contribution}}",
+                  "9": "{{1.critical_alerts}}",
+                  "10": "{{12.stock_txt}}",
+                  "11": "{{formatDate(now; \"YYYY-MM-DD HH:mm\")}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2400,
+                  "y": 50,
+                  "name": "Historia KPI"
+                }
+              }
+            },
+            {
+              "id": 16,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": "200",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": "{\"status\": \"ok\", \"week\": \"{{1.week}}\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2700,
+                  "y": 50,
+                  "name": "Odpowiedź dla GitHub Actions"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 6,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "filter": {
+                "name": "Nieznane żądanie",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.mock}}",
+                      "b": "invoice",
+                      "o": "text:notequal"
+                    },
+                    {
+                      "a": "{{1.mock}}",
+                      "b": "shipment",
+                      "o": "text:notequal"
+                    },
+                    {
+                      "a": "{{1.kind}}",
+                      "b": "weekly_report",
+                      "o": "text:notequal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "body": "{\"error\": \"unknown request: mock={{1.mock}} kind={{1.kind}}\"}",
+                "status": "400",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 300
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "designer": {
+      "orphans": []
+    },
+    "scenario": {
+      "dlq": false,
+      "dataloss": false,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "roundtrips": 1,
+      "sequential": false,
+      "confidential": false,
+      "freshVariables": false,
+      "autoCommitTriggerLast": true
+    }
+  }
+}

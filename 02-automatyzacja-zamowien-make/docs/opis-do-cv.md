@@ -7,6 +7,7 @@
 - Wdrożyłem punktowy model ryzyka (6 sygnałów, m.in. jednorazowy e-mail, pobranie przy wysokiej kwocie, hurtowe ilości), który wstrzymuje podejrzane zamówienia do decyzji człowieka z alertem na Slacku.
 - Zabezpieczyłem proces przed typowymi awariami: idempotencja przez data store (ponowienia webhooków), przetwarzanie sekwencyjne, ponowienia wywołań API i zdejmowanie stanu dopiero po sukcesie.
 - Zautomatyzowałem zamówienia do dostawców: codzienny scenariusz grupuje produkty poniżej progu i wysyła jeden mail z tabelą do każdego dostawcy.
+- Połączyłem automatyzację z raportowaniem: wspólna bramka webhooków przyjmuje cotygodniowy raport z dashboardu sprzedażowego, potwierdza jego alerty braku towaru stanem z magazynu i rozsyła raport e-mailem (PDF), na Slacka i do historii KPI w Google Sheets, mieszcząc się w limicie 2 aktywnych scenariuszy planu Free.
 - Napisałem w Pythonie symulator webhooków Shopify z przypadkami brzegowymi i oczekiwanym wynikiem dla każdego zamówienia; zgodność tras w teście na żywo: 21/21, zero błędów, średnio 3,7 s na zamówienie.
 
 Wersja skrócona (1 linijka):

@@ -1,6 +1,6 @@
 # Raport jakości danych
 
-Wygenerowano: 2026-11-29 11:23
+Wygenerowano: 2026-11-29 12:34
 
 - Wiersze w surowym eksporcie: **24 090**
 - Wiersze po czyszczeniu: **23 332**

@@ -28,24 +28,35 @@ Na zrzutach ekranu od razu widać wtedy logikę procesu.
 
 ---
 
-## Scenariusz 02 · Mock API (Fakturownia + InPost) – 5 min
+## Scenariusz 02 · Bramka webhooków (Mock API + raport tygodniowy) – 10 min
 
-Budujesz go pierwszy, bo scenariusz 01 z niego korzysta. Udaje dwa zewnętrzne API i odpowiada w ich formacie.
-Na produkcji podmieniasz tylko adresy w module 2 scenariusza 01, a reszta zostaje bez zmian.
+Budujesz go pierwszy, bo scenariusz 01 z niego korzysta. Jeden webhook, router z czterema trasami:
 
-1. *Create a new scenario* › menu `…` › **Import blueprint** › `make/blueprints/02-mock-api.blueprint.json`.
+| Trasa | Filtr | Co robi |
+|---|---|---|
+| Faktura | `{{1.mock}}` = `invoice` | odpowiada w formacie Fakturowni (numer `FV/…`, `view_url`) |
+| Przesyłka | `{{1.mock}}` = `shipment` | odpowiada w formacie InPost ShipX (`tracking_number`) |
+| Raport tygodniowy | `{{1.kind}}` = `weekly_report` | dashboard z projektu 1: Magazyn → potwierdzenie braków → Gmail z PDF → Slack `#sprzedaz` → zakładka `KPI tygodniowe` → odpowiedź 200 |
+| Nieznane żądanie | żadne z powyższych | odpowiedź 400 z opisem |
+
+Na produkcji podmieniasz tylko adresy API w module 2 scenariusza 01, a reszta zostaje bez zmian.
+Jeden scenariusz zamiast dwóch, bo plan Free pozwala na 2 aktywne scenariusze (01 i ten webhook).
+
+1. *Create a new scenario* › menu `…` › **Import blueprint** › `make/blueprints/02-bramka-mock-api-raport.blueprint.json`
+   (plik generuje `python make/build_gateway_blueprint.py`).
 2. Kliknij moduł 1 (webhook) › *Add* › nazwa `vitaforge-mock-api` › skopiuj adres.
-3. Włącz scenariusz (*Scheduling* ON, „Immediately”).
-4. Test w przeglądarce lub terminalu:
+3. W trasie raportu wybierz połączenia Google, Gmail i Slack, w modułach arkusza wpisz ID swojego arkusza,
+   a w Gmailu adres odbiorcy raportu. W arkuszu dodaj zakładkę `KPI tygodniowe` z nagłówkami: `tydzien, od, do,
+   przychod_netto, zmiana_przychodu_pct, zamowienia, mer, marza_po_prowizjach_pct, marza_po_logistyce_i_reklamie,
+   alerty_krytyczne, brak_towaru_magazyn, zapisano`. W Slacku załóż kanał `#sprzedaz`.
+4. Włącz scenariusz (*Scheduling* ON, „Immediately”).
+5. Test w przeglądarce lub terminalu:
    ```bash
    curl -X POST "ADRES_WEBHOOKA?mock=invoice" -H "Content-Type: application/json" -d "{\"invoice\":{\"buyer_name\":\"Test\",\"oid\":\"#1\"}}"
    ```
    Odpowiedź: JSON z numerem `FV/2026/11/…` i `view_url`. Dla `?mock=shipment` dostaniesz `tracking_number`.
-
-> Jeśli import zgłosi błąd, zbuduj go ręcznie: **Webhooks › Custom webhook** → **Tools › Set multiple variables**
-> (`doc_id` = `{{floor(random * 900000) + 100000}}`, `tracking` = `65{{formatDate(now; "YYMMDDHHmmssSSS")}}{{floor(random * 9000000) + 1000000}}`)
-> → **Router** z 3 trasami → na każdej **Webhooks › Webhook response** (status 201, nagłówek `Content-Type: application/json`,
-> treść jak w blueprincie). Filtry tras: `{{1.mock}}` równe `invoice` / równe `shipment` / pozostałe → status 400.
+   Trasę raportu testujesz z projektu 1: `MAKE_WEBHOOK_URL=ADRES_WEBHOOKA python src/notify.py`
+   albo uruchamiając workflow „01 · Raport tygodniowy sprzedaży” w GitHub Actions.
 
 ---
 

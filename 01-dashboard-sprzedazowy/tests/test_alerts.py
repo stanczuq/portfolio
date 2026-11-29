@@ -36,3 +36,8 @@ def test_critical_alerts_are_rare(history):
 def test_drop_alert_explains_stockout_share(history):
     drop = [a for a in history["2026-W47"] if a["title"].startswith("Spadek przychodu: Allegro")]
     assert drop and "Brakujący towar" in drop[0]["detail"]
+
+
+def test_stockout_alert_carries_sku_for_make(history):
+    so = [a for a in history["2026-W47"] if a["title"].startswith("Możliwy brak towaru")]
+    assert so[0]["sku"] == "KRE-500" and so[0]["channel"] == "Allegro"

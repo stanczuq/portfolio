@@ -233,7 +233,7 @@ def build_email(s: WeekSummary, dashboard_url: str) -> str:
 <tr><td><div style="font-size:13px;color:#77766f">{STORE_NAME} · tydzień {s.week} ({d_pl(s.start)} – {d_pl(s.end)})</div>
 <h1 style="font-size:22px;margin:4px 0 16px">Raport tygodniowy sprzedaży</h1></td></tr>
 <tr><td><table role="presentation" width="100%" cellspacing="6"><tr>{kpis}</tr></table></td></tr>
-<tr><td><h2 style="font-size:16px;margin:18px 0 8px">Alerty</h2><table role="presentation" width="100%" cellspacing="0">{alerts}</table></td></tr>
+<tr><td><h2 style="font-size:16px;margin:18px 0 8px">Alerty</h2><table role="presentation" width="100%" cellspacing="0">{alerts}</table><!--MAKE_STOCK--></td></tr>
 <tr><td style="padding-top:14px"><a href="{dashboard_url}" style="display:inline-block;background:#0b0b0b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Otwórz dashboard</a>
 <span style="color:#77766f;font-size:13px;margin-left:10px">Pełny raport w załączniku (PDF).</span></td></tr>
 </table><div style="font-size:11px;color:#77766f;margin-top:10px">Wiadomość wygenerowana automatycznie.</div></td></tr></table></body></html>"""
@@ -271,6 +271,8 @@ def main(week: str | None = None, dashboard_url: str = "https://example.com/dash
                            for k in ("revenue", "orders", "aov", "mer", "contribution")},
         "alerts": s.alerts,
         "critical_alerts": sum(a["level"] == "critical" for a in s.alerts),
+        # SKU z alertów braku towaru – Make sprawdza je w zakładce "Magazyn" (projekt 2) i potwierdza stan
+        "stockout_skus": ",".join(dict.fromkeys(a["sku"] for a in s.alerts if a.get("sku"))),
         "slack_text": (f"*Raport tygodniowy {STORE_NAME} – {s.week}*\n"
                        f"Przychód: {fmt_pln(t['revenue'])} ({fmt_pct(pct_change(t['revenue'], s.total_prev['revenue']))} t/t) · "
                        f"Zamówienia: {t['orders']} · MER: {t['mer']:.1f}× · Marża po log. i reklamie: {fmt_pln(t['contribution'])}\n" +

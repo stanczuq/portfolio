@@ -1,38 +1,54 @@
 # Automatyzacja w Make – dystrybucja raportu tygodniowego
 
-Python liczy KPI i generuje raport. **Make odpowiada za całą komunikację**: kto dostaje raport, w jakiej formie
-i co się dzieje, gdy pojawi się alert krytyczny. Dzięki temu zmiana odbiorców, kanału czy treści wiadomości
-nie wymaga programisty.
+Python liczy KPI i generuje raport. **Make odpowiada za komunikację**: kto dostaje raport, w jakiej formie
+i jak alert łączy się z resztą operacji sklepu. Zmiana odbiorców, kanału czy treści wiadomości nie wymaga programisty.
+
+Raport trafia do **tego samego konta Make co [automatyzacja zamówień](../../02-automatyzacja-zamowien-make)** (projekt 2)
+i korzysta z jej danych: zanim raport wyjdzie, Make sprawdza produkty z alertu „możliwy brak towaru” w zakładce
+`Magazyn`, którą prowadzi scenariusz zamówień. Alert z danych sprzedażowych zostaje więc potwierdzony stanem magazynu.
 
 ```mermaid
 flowchart LR
-    GH["GitHub Actions<br/>pon. 7:00<br/>run_all.py"] -->|"POST multipart<br/>KPI + alerty + PDF"| WH["Webhooks<br/>Custom webhook"]
+    GH["GitHub Actions<br/>pon. 7:00<br/>run_all.py + testy"] -->|"POST multipart<br/>kind=weekly_report<br/>KPI + alerty + PDF"| WH["Webhook bramki<br/>(scenariusz 02, projekt 2)"]
     WH --> RT{Router}
-    RT -->|zawsze| GM["Gmail<br/>e-mail HTML + PDF<br/>do zarządu"]
-    RT -->|zawsze| SL["Slack<br/>#sprzedaz<br/>podsumowanie"]
-    RT -->|zawsze| GS["Google Sheets<br/>historia KPI<br/>(1 wiersz / tydzień)"]
-    RT -->|"filtr: critical_alerts > 0"| JS["JSON<br/>Parse alerts_json"] --> IT[Iterator] --> FL{"level =<br/>critical"} --> TK["Trello / Asana<br/>zadanie dla<br/>osoby odpowiedzialnej"]
+    RT -->|"?mock=invoice / shipment"| MK["Mock API Fakturowni i InPost<br/>(dla scenariusza 01)"]
+    RT -->|"kind = weekly_report"| MG["Google Sheets<br/>zakładka Magazyn"] --> AG["Agregator +<br/>potwierdzenie braków"]
+    AG --> GM["Gmail<br/>e-mail HTML + PDF"] --> SL["Slack<br/>#sprzedaz"] --> GS["Google Sheets<br/>KPI tygodniowe"] --> RS["Odpowiedź 200<br/>dla GitHub Actions"]
 ```
 
-## Scenariusz 1: „Raport tygodniowy – dystrybucja”
+## Dlaczego raport jest trasą w scenariuszu 02, a nie osobnym scenariuszem
+
+Plan Free w Make pozwala na **2 aktywne scenariusze**, a scenariusz z webhookiem musi być aktywny, żeby odebrać dane.
+Aktywne muszą być już 01 (przyjęcie zamówienia) i 02 (Mock API, z którego korzysta 01). Zamiast wyłączać
+któryś z nich, scenariusz 02 stał się **bramką webhooków**: jeden adres, router kieruje żądanie po parametrze
+`mock` albo polu `kind`. Na płatnym planie trasę raportu można przenieść do osobnego scenariusza bez zmian w modułach.
+
+## Trasa „raport tygodniowy” moduł po module
 
 | # | Moduł | Konfiguracja |
 |---|---|---|
-| 1 | **Webhooks › Custom webhook** | Nowy webhook `vitaforge-weekly-report`. Adres wklej jako sekret `MAKE_WEBHOOK_URL` w repozytorium GitHub. Struktura danych ustali się automatycznie po pierwszym wywołaniu (`python src/notify.py` z ustawionym adresem). Pola: `week`, `date_from`, `date_to`, `revenue`, `revenue_change_pct`, `orders`, `mer`, `gross_margin_pct`, `contribution`, `critical_alerts`, `alerts_json`, `slack_text`, `email_html`, plik `report_pdf`. |
-| 2 | **Flow Control › Router** | 4 trasy opisane niżej. |
-| 3a | **Gmail › Send an email** | **To:** lista zarządu (lub zmienna z Data Store). **Subject:** `Raport sprzedaży {{1.week}}: {{formatNumber(1.revenue; 0; ","; " ")}} zł ({{1.revenue_change_pct}}% t/t)`. **Content type:** HTML, **Content:** `{{1.email_html}}`. **Attachments:** File name `{{1.report_pdf.name}}`, Data `{{1.report_pdf.data}}`. |
-| 3b | **Slack › Create a message** | Kanał `#sprzedaz`, tekst `{{1.slack_text}}` (gotowy markdown Slacka z emoji statusu alertów). |
-| 3c | **Google Sheets › Add a row** | Arkusz `KPI tygodniowe`: kolumny Tydzień, Od, Do, Przychód, Zmiana %, Zamówienia, MER, Marża po prowizjach %, Marża po logistyce i reklamie, Alerty krytyczne. Z tego arkusza zarząd może budować własne zestawienia (np. Looker Studio). |
-| 3d | **Filtr** `critical_alerts > 0` → **JSON › Parse JSON** (`{{1.alerts_json}}`, struktura: tablica obiektów `level`, `title`, `detail`) → **Flow Control › Iterator** → **Filtr** `level = critical` → **Trello › Create a card** (lub Asana › Create a task) | Tytuł karty `{{title}}`, opis `{{detail}}`, termin = dziś + 1 dzień, lista „Do wyjaśnienia”. Każdy alert krytyczny staje się zadaniem z właścicielem, a nie tylko linijką w mailu. |
+| 1 | **Webhooks › Custom webhook** (wspólny z Mock API) | Adres jest sekretem `MAKE_WEBHOOK_URL` w repozytorium GitHub. Pola z `src/notify.py`: `kind`, `week`, `date_from`, `date_to`, `revenue`, `revenue_change_pct`, `orders`, `mer`, `gross_margin_pct`, `contribution`, `critical_alerts`, `stockout_skus`, `alerts_json`, `slack_text`, `email_html`, plik `report_pdf`. |
+| 10 | **Google Sheets › Search rows** | Filtr trasy: `{{1.kind}}` = `weekly_report`. Arkusz `VitaForge_Operacje`, zakładka `Magazyn` (projekt 2), wszystkie produkty. |
+| 11 | **Array aggregator** | Dla każdego produktu: `sku` i linia „SKU nazwa: stan w magazynie X szt., status u dostawcy …”. |
+| 12 | **Tools › Set multiple variables** | `stock_txt` = `{{join(map(11.array; "line"; "sku"; 1.stockout_skus); "; ")}}`, czyli linie tylko dla SKU z alertów braku towaru. Do tego wersje HTML (do e-maila) i Slack. |
+| 13 | **Gmail › Send an email** | Treść: `{{replace(1.email_html; "<!--MAKE_STOCK-->"; 12.stock_html)}}`, czyli e-mail z Pythona z dopisanym potwierdzeniem z magazynu. Załącznik: `{{1.report_pdf.name}}` / `{{1.report_pdf.data}}`. |
+| 14 | **Slack › Create a message** | Kanał `#sprzedaz`, tekst `{{1.slack_text}}` + linia `:package: Magazyn: …`. |
+| 15 | **Google Sheets › Add a row** | Zakładka `KPI tygodniowe`: tydzień, daty, przychód, zmiana %, zamówienia, MER, marża po prowizjach %, marża po logistyce i reklamie, alerty krytyczne, potwierdzenie z magazynu, czas zapisu. Historia, z której można zbudować np. raport w Looker Studio. |
+| 16 | **Webhooks › Webhook response** | `200 {"status": "ok"}`, więc `notify.py` i log GitHub Actions widzą, że raport doszedł. |
+
+Gotowy blueprint całej bramki: [`02-automatyzacja-zamowien-make/make/blueprints/02-bramka-mock-api-raport.blueprint.json`](../../02-automatyzacja-zamowien-make/make/blueprints/02-bramka-mock-api-raport.blueprint.json).
 
 ### Obsługa błędów
-- Moduły Gmail i Slack: **Error handler › Break** z 3 próbami co 5 minut (chwilowe błędy API).
-- Cały scenariusz: powiadomienie e-mail do właściciela automatyzacji przy nieudanym wykonaniu (ustawienia scenariusza › *Notify on error*).
-- Po stronie Pythona `notify.py` zwraca błąd (`raise_for_status`), więc nieudane wysłanie jest widoczne w logu GitHub Actions.
-- Workflow wysyła raport do Make dopiero po przejściu testów (`pytest`), więc błędne liczby nie trafią do zarządu.
+- Po stronie Pythona `notify.py` zwraca błąd (`raise_for_status`), gdy Make nie odpowie 200, więc nieudane wysłanie jest widoczne w logu GitHub Actions.
+- Workflow wysyła raport do Make dopiero po przejściu testów (`pytest`), więc błędne liczby nie trafią do odbiorców.
+- Żądanie, które nie jest ani mockiem, ani raportem, dostaje odpowiedź 400 z opisem (trasa „Nieznane żądanie”).
 
 ### Zużycie operacji
-Jedno wykonanie tygodniowo to ok. 6–10 operacji (webhook, router, 3 akcje + iteracja alertów) → ok. 40 operacji miesięcznie. Mieści się w darmowym planie Make.
+Jeden raport to ok. 9 operacji (webhook, zmienne, wyszukanie w arkuszu, agregator, zmienne, Gmail, Slack, arkusz, odpowiedź), czyli ok. 40 operacji miesięcznie.
+
+### Rozszerzenie: zadania dla alertów krytycznych
+Na płatnym planie lub przy większym budżecie operacji: **JSON › Parse JSON** (`{{1.alerts_json}}`) → **Iterator** →
+filtr `level = critical` → **Trello › Create a card** (lub Asana). Każdy alert krytyczny staje się zadaniem z właścicielem i terminem.
 
 ## Scenariusz 2 (wdrożenie produkcyjne): zbieranie prawdziwych danych
 

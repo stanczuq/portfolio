@@ -32,7 +32,7 @@ Pipeline uruchamiany jednym poleceniem (i zaplanowany w GitHub Actions na ponied
 3. **wykrywa problemy regułami biznesowymi**: braki towaru, spadki kanałów, niski MER, wysokie zwroty; każdy tydzień jest porównywany ze średnią z 4 poprzednich, a reguły są sprawdzone testem wstecznym na całym roku,
 4. **aktualizuje interaktywny dashboard** (filtry okresu, kanału i kategorii, porównanie z poprzednim okresem, alerty tygodnia),
 5. **generuje raport PDF i e-mail** z rekomendowanymi działaniami,
-6. **uruchamia testy**, a dopiero potem **przekazuje raport do Make**: e-mail do zarządu, podsumowanie na Slacku, zapis KPI w Google Sheets i zadanie w Trello dla każdego alertu krytycznego.
+6. **uruchamia testy**, a dopiero potem **przekazuje raport do Make**, na to samo konto co [automatyzacja zamówień](../02-automatyzacja-zamowien-make). Make sprawdza produkty z alertu braku towaru w zakładce `Magazyn` prowadzonej przez tamtą automatyzację, a potem wysyła e-mail z PDF, podsumowanie na Slacku (#sprzedaz) i zapisuje wiersz w historii KPI w Google Sheets.
 
 ### Przykład: co wyłapał raport za tydzień 2026-W47
 
@@ -40,6 +40,8 @@ Pipeline uruchamiany jednym poleceniem (i zaplanowany w GitHub Actions na ponied
 |---|---|
 | 🔴 **Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)** | wcześniej ~20 szt. (1 620 zł) tygodniowo, w tym tygodniu 0 szt. |
 | 🟡 **Spadek przychodu: Allegro −21% vs średnia 4 tyg.** | 11 230 zł wobec średnio 14 176 zł; brak kreatyny tłumaczy ok. 55% spadku |
+
+Make dopisuje do e-maila i wiadomości na Slacku stan z magazynu prowadzonego przez [automatyzację zamówień](../02-automatyzacja-zamowien-make): *KRE-500: stan w magazynie 0 szt.* Alert z danych sprzedażowych zostaje potwierdzony danymi operacyjnymi.
 
 Raport nie tylko mówi „mamy spadek”, ale też liczy, jaką jego część tłumaczy konkretna przyczyna. Sam spadek Allegro mieści się jeszcze w normalnej zmienności tego kanału, więc jest oznaczony jako „do obserwacji”. Alertem krytycznym jest brak towaru, bo przy dotychczasowej sprzedaży tydzień bez zamówień zdarza się przypadkiem rzadziej niż raz na 1000 tygodni. Właściciel dostaje konkretne zadanie „sprawdź stan magazynowy i ofertę”, a nie tabelę do samodzielnej analizy.
 
@@ -50,7 +52,7 @@ Raport nie tylko mówi „mamy spadek”, ale też liczy, jaką jego część t�
 
 ### Jak dobrałem progi alertów: test wsteczny
 
-Pierwsza wersja porównywała tydzień z poprzednim tygodniem. Uruchomiona wstecz na wszystkich 47 tygodniach dała **16 fałszywych alertów krytycznych**, czyli kartę w Trello średnio co 3 tygodnie bez powodu. Przy ~100 zamówieniach tygodniowo w kanale zmienność ±15–20% jest normalna. Po zmianach (średnia z 4 tygodni, dwa poziomy spadku, brak towaru liczony z rozkładu Poissona) został **1 fałszywy alert krytyczny w roku**, a prawdziwy incydent z W47 nadal jest wykrywany. Pilnuje tego `tests/test_alerts.py`.
+Pierwsza wersja porównywała tydzień z poprzednim tygodniem. Uruchomiona wstecz na wszystkich 47 tygodniach dała **16 fałszywych alertów krytycznych**, czyli alarm „wymaga działania” średnio co 3 tygodnie bez powodu. Przy ~100 zamówieniach tygodniowo w kanale zmienność ±15–20% jest normalna. Po zmianach (średnia z 4 tygodni, dwa poziomy spadku, brak towaru liczony z rozkładu Poissona) został **1 fałszywy alert krytyczny w roku**, a prawdziwy incydent z W47 nadal jest wykrywany. Pilnuje tego `tests/test_alerts.py`.
 
 ## Efekt
 
@@ -58,7 +60,7 @@ Pierwsza wersja porównywała tydzień z poprzednim tygodniem. Uruchomiona wstec
 |---|---|
 | kilka godzin ręcznej pracy co tydzień | raport generowany automatycznie, człowiek tylko czyta alerty |
 | różne wersje „przychodu” w różnych arkuszach | jedna definicja KPI w kodzie (`src/kpis.py`), a test pilnuje, że dashboard pokazuje te same liczby |
-| problemy widoczne po fakcie | alerty z konkretnym działaniem i właścicielem (Trello), bez zalewu fałszywych alarmów |
+| problemy widoczne po fakcie | alerty z konkretnym działaniem, potwierdzone stanem magazynu, bez zalewu fałszywych alarmów |
 | brak wiedzy, który kanał naprawdę zarabia | marża po prowizjach, logistyce i reklamie dla każdego kanału |
 
 Przykładowy wniosek z danych (cały rok): sklep WWW przynosi najwięcej przychodu (52%), ale przy MER ~3,6× i wysokich kosztach reklamy zostawia ~17% przychodu po wszystkich kosztach zmiennych. Allegro ma 36% przychodu, ale **~33% marży po logistyce i reklamie** i daje ponad połowę całej marży firmy. Amazon (~13%) jest najmniej rentowny przez prowizję 15% i opłaty FBA.
@@ -184,7 +186,7 @@ MER, return rate, returning customers) and detects issues with business rules (l
 Alerts compare each week with a 4-week baseline. A backtest over the full year cut false critical alerts from 16 to 1 while still catching
 the planted stock-out. It produces a self-contained interactive HTML dashboard (no BI licence, works offline; a test runs the dashboard's JS in Node
 and checks it matches the Python numbers), a 2-page PDF report with recommended actions, and an HTML email. A weekly GitHub Actions job runs the pipeline and tests,
-then posts the results to a Make webhook (email, Slack, Google Sheets, Trello). Demo data is generated for a fictional supplements store.
+then posts the results to a Make webhook shared with the order-automation project: Make confirms stock-out alerts against the live inventory sheet, then emails the PDF, posts to Slack and logs KPIs to Google Sheets. Demo data is generated for a fictional supplements store.
 </details>
 
 **Autor:** Patryk Stańczuk · projekt portfolio

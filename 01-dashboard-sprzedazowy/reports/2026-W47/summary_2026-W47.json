@@ -31,6 +31,8 @@
     {
       "level": "critical",
       "title": "Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)",
+      "sku": "KRE-500",
+      "channel": "Allegro",
       "detail": "Średnio 20 szt./tydz. (1 620 zł) w ostatnich 4 tygodniach, w tym tygodniu 0 szt. Przy takiej sprzedaży tydzień bez zamówień zdarza się przypadkiem rzadziej niż raz na 1000 tygodni. Sprawdź stan magazynowy i aktywność oferty."
     },
     {
@@ -40,6 +42,7 @@
     }
   ],
   "critical_alerts": 1,
+  "stockout_skus": "KRE-500",
   "slack_text": "*Raport tygodniowy VitaForge – 2026-W47*\nPrzychód: 41 587 zł (+9,4% t/t) · Zamówienia: 287 · MER: 4.8× · Marża po log. i reklamie: 8 379 zł\n:red_circle: Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)\n:large_yellow_circle: Spadek przychodu: Allegro -21% vs średnia 4 tyg.",
   "files": {
     "pdf": "raport_2026-W47.pdf",

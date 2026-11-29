@@ -43,12 +43,15 @@ flowchart LR
     M -->|brak| D1["D1 · Mail do klienta<br/>o opóźnieniu + Slack"]
     M -->|dostępne| F["Faktura<br/>(Fakturownia API)"] --> P["Przesyłka<br/>(InPost ShipX API)"] --> E["Mail do klienta<br/>faktura + tracking"] --> L["Log + zdjęcie<br/>ze stanu"]
     L -.-> S3["Scenariusz 03 · codziennie 8:00<br/>stany ≤ progu → mail do dostawcy"]
+    L -.-> MG[("Arkusz: Magazyn")]
+    RAP["Raport tygodniowy<br/>z dashboardu (projekt 1)"] --> BR["02 · Bramka webhooków"] --> MG
+    BR --> OUT["Gmail z PDF · Slack #sprzedaz<br/>· historia KPI"]
 ```
 
 | Scenariusz | Wyzwalacz | Co robi |
 |---|---|---|
 | **01 · Przyjęcie i realizacja zamówienia** | webhook z Shopify | 29 modułów, 5 tras: walidacja, ryzyko, idempotencja, magazyn, faktura, przesyłka, komunikacja |
-| **02 · Mock API** | webhook | udaje Fakturownię i InPost w ich formacie odpowiedzi; produkcja = podmiana 2 adresów |
+| **02 · Bramka webhooków** | webhook | `?mock=…` udaje Fakturownię i InPost w ich formacie odpowiedzi (produkcja = podmiana 2 adresów); `kind=weekly_report` przyjmuje raport tygodniowy z [dashboardu](../01-dashboard-sprzedazowy), potwierdza braki stanem z zakładki `Magazyn` i rozsyła go (Gmail z PDF, Slack, historia KPI) |
 | **03 · Stany → zamówienia do dostawców** | codziennie 8:00 | produkty poniżej progu grupuje per dostawca i wysyła **jeden** mail z tabelą do każdego |
 
 Szczegóły, moduł po module, są w [`docs/instrukcja-budowy.md`](docs/instrukcja-budowy.md), a reguły w [`docs/reguly-biznesowe.md`](docs/reguly-biznesowe.md).
@@ -61,6 +64,17 @@ Szczegóły, moduł po module, są w [`docs/instrukcja-budowy.md`](docs/instrukc
 - **Ryzyko punktowe zamiast pojedynczych reguł.** Jeden sygnał (duże zamówienie, prezent do innego miasta) nie blokuje klienta. Wstrzymuje dopiero kombinacja sygnałów.
 - **Kontraktowy mock API.** Scenariusz 01 wysyła zapytania w prawdziwym formacie Fakturowni i InPost ShipX, a mock odpowiada w ich formacie. Przejście na produkcję nie zmienia logiki.
 - **Symulator jako wyrocznia testów.** `simulator/rules.py` to te same reguły co w Make. Dla każdego zamówienia testowego zapisuje, co Make *powinien* zrobić, więc wynik da się porównać.
+
+## Połączenie z dashboardem sprzedażowym (projekt 1)
+
+Oba projekty działają na tych samych danych i tym samym koncie Make:
+
+1. Dashboard co poniedziałek wykrywa w danych sprzedażowych **możliwy brak towaru** (kreatyna 500 g na Allegro: ~20 szt. tygodniowo, a teraz 0).
+2. GitHub Actions wysyła raport na webhook bramki (`kind=weekly_report`) razem z listą podejrzanych SKU.
+3. Bramka sprawdza te SKU w zakładce `Magazyn`, którą na bieżąco aktualizuje scenariusz 01 przy każdym zamówieniu.
+4. E-mail i wiadomość na Slacku dostają dopisek *„KRE-500: stan w magazynie 0 szt.”*: alert z danych sprzedażowych jest potwierdzony danymi operacyjnymi, a scenariusz 03 zamawia towar u dostawcy.
+
+Szczegóły trasy: [`01-dashboard-sprzedazowy/automation/make-scenariusz.md`](../01-dashboard-sprzedazowy/automation/make-scenariusz.md).
 
 ## Efekt
 
@@ -99,7 +113,8 @@ Test na żywo w Make, 24.11.2026: 21 webhooków z symulatora (`--scenario mix --
 - **Wyrażenia regularne w formułach Make wywracały cały scenariusz** („Cannot initialize the scenario”), zanim przyszło pierwsze zamówienie. Walidację kodu pocztowego, telefonu i e-maila przepisałem na funkcje tekstowe (`length`, `substring`, `contains`), co dodatkowo jest czytelniejsze dla osoby, która przejmie scenariusz.
 - **Klucz w data store musi być tekstem.** ID zamówienia z Shopify to liczba i sprawdzenie „czy już przetworzone” go nie znajdowało, więc ponowiony webhook przechodził dalej. Klucz `vf{{id}}` naprawił idempotencję, co potwierdził test z duplikatem.
 - **„Search rows” bez wyników zwraca pusty pakiet**, a nie zero pakietów. Bez filtra za tym modułem scenariusz 03 próbował aktualizować wiersz „undefined”.
-- **Plan Free pozwala na 2 aktywne scenariusze.** Aktywne są 01 i Mock API; scenariusz 03 uruchamiam przyciskiem *Run once* (na płatnym planie działa codziennie o 8:00 bez zmian w logice).
+- **Plan Free pozwala na 2 aktywne scenariusze.** Aktywne są 01 i bramka webhooków (02), a scenariusz 03 uruchamiam przyciskiem *Run once* (na płatnym planie działa codziennie o 8:00 bez zmian w logice). Raport tygodniowy z dashboardu też potrzebował aktywnego webhooka, więc zamiast trzeciego scenariusza dostał własną trasę w bramce: router kieruje żądania po parametrze `mock` albo polu `kind`.
+- **Połączenie Slack „user” nie tworzy kanałów** (brak uprawnienia `channels:write`). Kanał `#sprzedaz` trzeba założyć ręcznie, a Make tylko do niego pisze.
 
 ---
 
@@ -144,8 +159,8 @@ nr         wartość  ryzyko  oczekiwana trasa     opis
 │   ├── VitaForge_Operacje.xlsx   # szablon do importu w Google Sheets (5 zakładek)
 │   └── build_sheet.py
 ├── make/
-│   ├── blueprints/           # 01, 02 (Mock API) i 03: gotowe do importu (Import blueprint)
-│   └── build_mock_blueprint.py
+│   ├── blueprints/           # 01, 02 (bramka: Mock API + raport) i 03: gotowe do importu (Import blueprint)
+│   └── build_gateway_blueprint.py
 ├── samples/                  # przykładowe payloady zamówień + manifest.csv
 └── docs/
     ├── instrukcja-budowy.md  # wszystkie 3 scenariusze moduł po module, z formułami
@@ -167,6 +182,7 @@ nr         wartość  ryzyko  oczekiwana trasa     opis
 - Decyzja „Zatwierdź” w arkuszu `Do weryfikacji` uruchamia realizację (Google Sheets › Watch rows → ten sam ciąg co trasa D2)
 - Śledzenie statusu przesyłki (InPost tworzy etykietę asynchronicznie) i mail „paczka w drodze”
 - Prośba o opinię 7 dni po doręczeniu
+- Alert krytyczny z raportu tygodniowego jako zadanie w Trello/Asana (rozszerzenie trasy raportu w bramce)
 - Klasyfikacja maili od klientów przez LLM i podpięcie [Asystenta AI obsługi klienta](../03-asystent-ai-obslugi-klienta) (projekt 3)
 - Zamówienia z Allegro (REST API) obsługiwane tym samym scenariuszem po normalizacji do formatu Shopify
 
@@ -181,7 +197,8 @@ risk (6 weighted signals, hold at ≥50 pts), prevents double processing with a 
 checks stock per line item, issues an invoice (Fakturownia API format), creates an InPost ShipX shipment, emails the customer,
 logs everything to Google Sheets and decrements stock last so a mid-run API failure cannot corrupt inventory (Break handler,
 3 retries, incomplete executions, sequential processing). A daily scenario groups low-stock items per supplier and sends one
-purchase-order email each. A Python simulator generates realistic Shopify payloads including invalid, risky, out-of-stock and
+purchase-order email each. A shared webhook gateway also receives the weekly sales report from the dashboard project, confirms
+its stock-out alerts against the live inventory sheet and distributes it by email, Slack and a KPI history sheet. A Python simulator generates realistic Shopify payloads including invalid, risky, out-of-stock and
 duplicate orders, and records the expected route for every order so results can be verified against Make's execution history.
 </details>
 

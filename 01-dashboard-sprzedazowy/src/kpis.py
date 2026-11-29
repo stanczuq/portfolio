@@ -134,7 +134,7 @@ def build_alerts(orders: pd.DataFrame, mk: pd.DataFrame, s: WeekSummary, baselin
         if row["weeks"] == len(baseline_weeks) and p_zero < ALERTS["stockout_max_prob"] and cur.get((ch, sku), 0) == 0:
             lost = row["revenue"] / nb
             lost_rev[ch] = lost_rev.get(ch, 0.0) + lost
-            stockouts.append({"level": "critical", "title": f"Możliwy brak towaru: {name} ({ch})",
+            stockouts.append({"level": "critical", "title": f"Możliwy brak towaru: {name} ({ch})", "sku": sku, "channel": ch,
                               "detail": f"Średnio {row['units'] / nb:.0f} szt./tydz. ({fmt_pln(lost)}) w ostatnich {nb} tygodniach, "
                                         f"w tym tygodniu 0 szt. Przy takiej sprzedaży tydzień bez zamówień zdarza się przypadkiem "
                                         f"rzadziej niż raz na 1000 tygodni. Sprawdź stan magazynowy i aktywność oferty."})

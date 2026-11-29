@@ -28,7 +28,7 @@ flowchart TB
     K --> RP["build_report.py<br/>→ PDF · e-mail HTML · summary.json"]
     K --> T["tests/<br/>czyszczenie · test wsteczny alertów<br/>zgodność dashboard = raport"]
     RP --> N["notify.py<br/>→ webhook Make"]
-    N --> M["Make: Gmail · Slack ·<br/>Google Sheets · Trello"]
+    N --> M["Make (bramka z projektu 2):<br/>Magazyn → Gmail · Slack ·<br/>Google Sheets"]
 
     GH["GitHub Actions<br/>co poniedziałek 7:00"] -.uruchamia.-> C
     D -.commit do repo.-> GP["GitHub Pages<br/>(z gałęzi main)"]
@@ -42,6 +42,7 @@ flowchart TB
 | **Jeden moduł KPI** (`kpis.py`) | Jedna definicja „przychodu” czy „marży” w całej firmie, koniec dyskusji, czyja tabelka ma rację. Dashboard liczy te same wzory w JS na potrzeby filtrów, a test uruchamia jego kod w Node.js i porównuje z Pythonem. Alerty liczy tylko Python, a dashboard je wyświetla. |
 | **Alerty względem średniej z 4 tygodni** | Porównanie z jednym tygodniem dawało w teście wstecznym 16 fałszywych alertów krytycznych rocznie. Brak towaru wykrywany probabilistycznie (rozkład Poissona), a nie stałym progiem sztuk. |
 | **Logistyka jako jawne założenie** | Koszt wysyłki na zamówienie w `config.py`, opisany jako założenie. Bez niego marża kanałów byłaby zawyżona o ~9 p.p. |
+| **Raport jako trasa w bramce webhooków projektu 2** | Plan Free w Make ma limit 2 aktywnych scenariuszy. Jedna bramka obsługuje Mock API dla zamówień i raport, a raport korzysta z zakładki `Magazyn` prowadzonej przez automatyzację zamówień, żeby potwierdzić alert braku towaru. |
 | **Workflow commituje wyniki zamiast wdrażać Pages** | W repozytorium portfolio GitHub Pages serwuje całą stronę z gałęzi. Osobne wdrożenie samego `dashboard/` nadpisałoby stronę portfolio. |
 | **Dashboard jako jeden plik HTML bez bibliotek** | Działa offline, otwiera się w każdej przeglądarce, hosting za 0 zł (GitHub Pages), brak licencji BI. Przy większej skali ten sam `orders_clean.csv` można podpiąć do Looker Studio lub Power BI. |
 | **Wykresy w SVG pisane od zera** | Pełna kontrola nad czytelnością: jedna oś Y, etykiety bezpośrednie przy liniach, paleta sprawdzona pod kątem daltonizmu, tryb ciemny, tooltipy. |

@@ -4,7 +4,8 @@ Etap 5 pipeline'u: przekazanie raportu do automatyzacji w Make.
 Wysyła POST (multipart/form-data) na webhook Make:
   - pola tekstowe z summary_<tydzień>.json (KPI, alerty, gotowy tekst na Slacka),
   - plik PDF raportu i treść e-maila HTML.
-Scenariusz Make rozsyła dalej: e-mail z PDF do zarządu, wiadomość na Slacku, zapis KPI w Google Sheets
+Scenariusz Make (bramka webhooków z projektu 2) sprawdza braki towaru w zakładce "Magazyn",
+a potem rozsyła: e-mail z PDF, wiadomość na Slacku i wiersz KPI w Google Sheets
 (opis krok po kroku: automation/make-scenariusz.md).
 
 Adres webhooka czytany jest ze zmiennej środowiskowej MAKE_WEBHOOK_URL.
@@ -32,6 +33,7 @@ def main(week: str | None = None) -> None:
     folder = REPORTS_DIR / week
     summary = json.loads((folder / f"summary_{week}.json").read_text(encoding="utf-8"))
     fields = {
+        "kind": "weekly_report",  # bramka webhooków w Make (projekt 2) kieruje po tym polu na trasę raportu
         "week": summary["week"],
         "date_from": summary["date_from"],
         "date_to": summary["date_to"],
@@ -42,6 +44,7 @@ def main(week: str | None = None) -> None:
         "gross_margin_pct": summary["kpi"]["gross_margin_pct"],
         "contribution": summary["kpi"]["contribution"],
         "critical_alerts": summary["critical_alerts"],
+        "stockout_skus": summary.get("stockout_skus", ""),
         "alerts_json": json.dumps(summary["alerts"], ensure_ascii=False),
         "slack_text": summary["slack_text"],
         "email_html": (folder / f"email_{week}.html").read_text(encoding="utf-8"),
