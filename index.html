@@ -97,7 +97,7 @@
   <div class="wrap">
     <div class="num">01</div>
     <h2>Dashboard sprzedażowy z automatycznym raportem tygodniowym</h2>
-    <p class="one">Sklep sprzedaje w trzech kanałach (sklep WWW, Allegro, Amazon). Zamiast kilku godzin sklejania eksportów w Excelu co poniedziałek o 7:00 raport sam ląduje w skrzynce, z alertami i konkretnym działaniem do wykonania.</p>
+    <p class="one">Sklep sprzedaje w trzech kanałach (sklep WWW, Allegro, Amazon). Zamiast kilku godzin sklejania eksportów w Excelu pipeline zaplanowany na poniedziałek 7:00 sam liczy KPI i wysyła raport z alertami i konkretnym działaniem do wykonania.</p>
     <div class="grid">
       <figure class="shot" style="margin:0">
         <img src="01-dashboard-sprzedazowy/docs/screenshots/dashboard_hero.png" alt="Dashboard sprzedażowy VitaForge" loading="lazy">
@@ -105,14 +105,14 @@
       </figure>
       <div>
         <div class="block"><h3>Co robi</h3>
-          <p>Czyści ~24 tys. wierszy z „brudnych” eksportów, liczy KPI według jednej definicji (marża po prowizjach i po reklamie, ROAS, zwroty, retencja), wykrywa anomalie i wysyła raport PDF, e-mail i alerty przez Make.</p></div>
+          <p>Czyści ~24 tys. wierszy z „brudnych” eksportów, liczy KPI według jednej definicji (marża po prowizjach, logistyce i reklamie, MER, zwroty, retencja), wykrywa problemy regułami sprawdzonymi testem wstecznym i wysyła raport PDF, e-mail i alerty przez Make.</p></div>
         <div class="block"><h3>Efekt</h3>
           <ul class="res">
-            <li>0 minut ręcznej pracy nad raportem tygodniowym</li>
-            <li>raport wskazał przyczynę spadku Allegro o 17%: brak bestsellera, a nie spadek popytu</li>
-            <li>marża po reklamie pokazała, że Allegro zarabia więcej niż własny sklep (~40% vs ~24%)</li>
+            <li>wykryty brak bestsellera na Allegro i wyliczone, że tłumaczy ok. 55% spadku kanału</li>
+            <li>test wsteczny na całym roku: fałszywe alerty krytyczne zredukowane z 16 do 1</li>
+            <li>Allegro: 36% przychodu, ale ponad połowa marży po logistyce i reklamie (~33% vs ~17% w sklepie WWW)</li>
           </ul></div>
-        <div class="tags"><span>Python</span><span>pandas</span><span>ETL</span><span>HTML/SVG</span><span>Make</span><span>GitHub Actions</span></div>
+        <div class="tags"><span>Python</span><span>pandas</span><span>ETL</span><span>HTML/SVG</span><span>Make</span><span>GitHub Actions</span><span>pytest</span></div>
       </div>
     </div>
     <div class="btns">

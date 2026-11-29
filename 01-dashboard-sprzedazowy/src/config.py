@@ -25,6 +25,15 @@ CHANNEL_FEE = {
     "Amazon.pl": 0.15,
 }
 
+# Koszt obsługi zamówienia (pakowanie + wysyłka do klienta), zł netto na zamówienie – ZAŁOŻENIA do podmiany na dane firmy.
+# Sklep WWW: kurier/paczkomat przy darmowej dostawie; Allegro: wysyłka częściowo dofinansowana w Allegro Smart;
+# Amazon.pl: opłata za realizację FBA. Koszt ponoszony także przy zamówieniach później zwróconych.
+FULFILLMENT_COST = {
+    "Sklep WWW": 13.0,
+    "Allegro": 11.0,
+    "Amazon.pl": 16.0,
+}
+
 # Platforma reklamowa -> kanał, do którego przypisujemy koszt (do ROAS)
 AD_PLATFORM_CHANNEL = {
     "Meta Ads": "Sklep WWW",
@@ -33,11 +42,18 @@ AD_PLATFORM_CHANNEL = {
     "Amazon Ads": "Amazon.pl",
 }
 
-# Progi reguł alertów w raporcie tygodniowym
+# Reguły alertów w raporcie tygodniowym.
+# Bieżący tydzień porównujemy ze ŚREDNIĄ z kilku poprzednich tygodni, a nie z jednym tygodniem:
+# przy ~100 zamówieniach tygodniowo w kanale naturalna zmienność t/t to ±15–20%, więc porównanie
+# z pojedynczym tygodniem dawało fałszywe alarmy (sprawdzone testem wstecznym, tests/test_alerts.py).
 ALERTS = {
-    "channel_revenue_drop_pct": -15.0,   # spadek przychodu kanału t/t ...
-    "channel_revenue_drop_min_pln": 2000,  # ... i jednocześnie co najmniej o tyle zł (filtr szumu małych kanałów)
-    "return_rate_max_pct": 5.0,          # udział zwróconych zamówień
-    "roas_min": 3.0,                     # minimalny akceptowalny ROAS kanału
-    "stockout_min_weekly_units": 6,      # produkt sprzedawał >= tyle szt./tydz., a teraz 0
+    "baseline_weeks": 4,                  # liczba poprzednich tygodni w punkcie odniesienia
+    "channel_revenue_drop_pct": -20.0,    # spadek przychodu kanału vs średnia z baseline → "do obserwacji" ...
+    "channel_revenue_drop_critical_pct": -30.0,  # ... a od tego progu → "wymaga działania"
+    "channel_revenue_drop_min_pln": 2000, # ... i jednocześnie co najmniej o tyle zł
+    "channel_growth_pct": 20.0,           # wzrost kanału vs średnia z baseline (sygnał pozytywny) ...
+    "channel_growth_min_pln": 2000,       # ... i co najmniej o tyle zł
+    "return_rate_max_pct": 5.0,           # udział zwróconych zamówień w tygodniu
+    "mer_min": 3.0,                       # minimalny MER kanału liczony z ostatnich 4 tygodni (wygładzony)
+    "stockout_max_prob": 0.001,           # brak towaru: szansa, że 0 sprzedaży to przypadek, < 0,1%
 }

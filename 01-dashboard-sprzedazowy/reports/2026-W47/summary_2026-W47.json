@@ -8,9 +8,11 @@
     "aov": 149.59,
     "gross_margin": 20681.8,
     "gross_margin_pct": 49.73,
+    "logistics": 3719.99,
     "ad_spend": 8583.05,
-    "roas": 4.85,
-    "contribution": 12098.75,
+    "mer": 4.85,
+    "contribution": 8378.76,
+    "contribution_pct": 20.15,
     "return_rate_pct": 3.14,
     "units": 568,
     "customers": 282,
@@ -22,28 +24,23 @@
     "revenue": 9.4,
     "orders": 2.5,
     "aov": 5.1,
-    "roas": 19.8,
-    "contribution": 23.5
+    "mer": 19.8,
+    "contribution": 35.2
   },
   "alerts": [
     {
       "level": "critical",
-      "title": "Spadek przychodu: Allegro -17% t/t",
-      "detail": "11 230 zł vs 13 590 zł tydzień wcześniej."
-    },
-    {
-      "level": "critical",
       "title": "Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)",
-      "detail": "Średnio 20 szt./tydz. w ostatnich 4 tygodniach, w tym tygodniu 0 szt. Sprawdź stan magazynowy i aktywność oferty."
+      "detail": "Średnio 20 szt./tydz. (1 620 zł) w ostatnich 4 tygodniach, w tym tygodniu 0 szt. Przy takiej sprzedaży tydzień bez zamówień zdarza się przypadkiem rzadziej niż raz na 1000 tygodni. Sprawdź stan magazynowy i aktywność oferty."
     },
     {
-      "level": "good",
-      "title": "Najszybciej rosnący kanał: Amazon.pl +29% t/t",
-      "detail": "Przychód 8 069 zł."
+      "level": "warning",
+      "title": "Spadek przychodu: Allegro -21% vs średnia 4 tyg.",
+      "detail": "11 230 zł wobec średnio 14 176 zł tygodniowo (różnica 2 946 zł). Brakujący towar odpowiadał średnio za 1 620 zł tygodniowo, czyli ok. 55% spadku – resztę trzeba wyjaśnić osobno."
     }
   ],
-  "critical_alerts": 2,
-  "slack_text": "*Raport tygodniowy VitaForge – 2026-W47*\nPrzychód: 41 587 zł (+9,4% t/t) · Zamówienia: 287 · ROAS: 4.8\n:red_circle: Spadek przychodu: Allegro -17% t/t\n:red_circle: Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)\n:large_green_circle: Najszybciej rosnący kanał: Amazon.pl +29% t/t",
+  "critical_alerts": 1,
+  "slack_text": "*Raport tygodniowy VitaForge – 2026-W47*\nPrzychód: 41 587 zł (+9,4% t/t) · Zamówienia: 287 · MER: 4.8× · Marża po log. i reklamie: 8 379 zł\n:red_circle: Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)\n:large_yellow_circle: Spadek przychodu: Allegro -21% vs średnia 4 tyg.",
   "files": {
     "pdf": "raport_2026-W47.pdf",
     "email_html": "email_2026-W47.html"

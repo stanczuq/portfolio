@@ -10,7 +10,7 @@ from datetime import datetime
 
 import pandas as pd
 
-from config import AD_PLATFORM_CHANNEL, CHANNEL_FEE, CHANNELS, DATA_PROCESSED, DATA_RAW
+from config import AD_PLATFORM_CHANNEL, CHANNEL_FEE, CHANNELS, DATA_PROCESSED, DATA_RAW, FULFILLMENT_COST
 
 
 def parse_date(value: str) -> pd.Timestamp:
@@ -89,7 +89,11 @@ def main() -> dict:
     df["cogs"] = (df.quantity * df.unit_cost).round(2)
     df["channel_fee"] = (df.revenue * df.channel.map(CHANNEL_FEE)).round(2)
     df["is_returned"] = (df.status == "returned").astype(int)
+    # marża po prowizjach (CM1): przychód − koszt zakupu − prowizja kanału
     df["gross_margin"] = (df.revenue - df.cogs - df.channel_fee).round(2)
+    # koszt obsługi zamówienia rozdzielony na pozycje proporcjonalnie do ich wartości
+    order_rev = df.groupby("order_id").revenue.transform("sum")
+    df["fulfillment_cost"] = (df.channel.map(FULFILLMENT_COST) * df.revenue / order_rev).round(2)
 
     # nowy vs powracający klient – pierwsze zamówienie klienta w historii
     first = df.groupby("customer_id").order_ts.min().rename("first_order_ts")
@@ -102,7 +106,7 @@ def main() -> dict:
 
     cols = ["order_id", "order_ts", "date", "iso_week", "hour", "channel", "customer_id", "is_new_customer",
             "sku", "product_name", "category", "quantity", "unit_price", "discount_pct",
-            "revenue", "cogs", "channel_fee", "gross_margin", "status", "is_returned"]
+            "revenue", "cogs", "channel_fee", "gross_margin", "fulfillment_cost", "status", "is_returned"]
     df = df[cols].sort_values(["order_ts", "order_id"]).reset_index(drop=True)
     df.to_csv(DATA_PROCESSED / "orders_clean.csv", index=False, encoding="utf-8")
 

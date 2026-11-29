@@ -2,13 +2,13 @@
 
 **Automatyzacja raportowania dla sklepu e-commerce sprzedającego w 3 kanałach (Sklep WWW, Allegro, Amazon.pl)**
 
-Python · pandas · HTML/SVG · Make · GitHub Actions
+Python · pandas · HTML/SVG · Make · GitHub Actions · pytest
 
 ![Dashboard](docs/screenshots/dashboard_hero.png)
 
 > Dane pochodzą z fikcyjnego sklepu z suplementami **VitaForge**. Generator tworzy realistyczny rok sprzedaży:
 > sezonowość, Black Friday, rosnący kanał Amazon, klientów powracających, zwroty, wydatki reklamowe
-> oraz typowe błędy w eksportach z marketplace'ów.
+> oraz typowe błędy w eksportach z marketplace'ów. Projekt był budowany i testowany na tych danych demo.
 
 ---
 
@@ -18,47 +18,52 @@ Właściciel sklepu sprzedającego jednocześnie na własnej stronie, Allegro i 
 
 - ręcznie pobiera eksporty z trzech paneli i z kont reklamowych,
 - skleja je w Excelu, poprawia formaty dat, przecinki, duplikaty,
-- liczy przychód i marżę – za każdym razem trochę inaczej,
+- liczy przychód i marżę, za każdym razem trochę inaczej,
 - **dowiaduje się o problemach z opóźnieniem**, np. że bestseller nie sprzedaje się na Allegro od tygodnia, bo skończył się towar albo wygasła oferta.
 
 Takie raportowanie zajmuje kilka godzin tygodniowo, liczby są niespójne, a decyzje zapadają za późno.
 
 ## Rozwiązanie
 
-Pipeline, który co poniedziałek o 7:00 sam:
+Pipeline uruchamiany jednym poleceniem (i zaplanowany w GitHub Actions na poniedziałek 7:00):
 
 1. **czyści i łączy dane** z trzech kanałów sprzedaży i czterech platform reklamowych (z raportem jakości danych),
-2. **liczy KPI według jednej definicji**: przychód, marża po prowizjach, ROAS, marża po reklamie, zwroty, klienci powracający,
-3. **wykrywa anomalie regułami biznesowymi**: spadki kanałów, możliwe braki towaru, niski ROAS, wysokie zwroty,
-4. **aktualizuje interaktywny dashboard** (filtry okresu, kanału i kategorii, porównanie z poprzednim okresem, wnioski automatyczne),
+2. **liczy KPI według jednej definicji**: przychód, marża po prowizjach (CM1), koszty logistyki, MER, marża po logistyce i reklamie (CM3), zwroty, klienci powracający,
+3. **wykrywa problemy regułami biznesowymi**: braki towaru, spadki kanałów, niski MER, wysokie zwroty; każdy tydzień jest porównywany ze średnią z 4 poprzednich, a reguły są sprawdzone testem wstecznym na całym roku,
+4. **aktualizuje interaktywny dashboard** (filtry okresu, kanału i kategorii, porównanie z poprzednim okresem, alerty tygodnia),
 5. **generuje raport PDF i e-mail** z rekomendowanymi działaniami,
-6. **przekazuje wszystko do Make**, który wysyła e-mail do zarządu, podsumowanie na Slacka, zapisuje KPI w Google Sheets i tworzy zadanie w Trello dla każdego alertu krytycznego.
+6. **uruchamia testy**, a dopiero potem **przekazuje raport do Make**: e-mail do zarządu, podsumowanie na Slacku, zapis KPI w Google Sheets i zadanie w Trello dla każdego alertu krytycznego.
 
 ### Przykład: co wyłapał raport za tydzień 2026-W47
 
 | | |
 |---|---|
-| 🔴 **Spadek przychodu: Allegro −17% t/t** | 11 230 zł vs 13 590 zł |
-| 🔴 **Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)** | wcześniej ~20 szt./tydz., w tym tygodniu 0 |
-| 🟢 **Najszybciej rosnący kanał: Amazon.pl +29% t/t** | |
+| 🔴 **Możliwy brak towaru: Kreatyna monohydrat 500 g (Allegro)** | wcześniej ~20 szt. (1 620 zł) tygodniowo, w tym tygodniu 0 szt. |
+| 🟡 **Spadek przychodu: Allegro −21% vs średnia 4 tyg.** | 11 230 zł wobec średnio 14 176 zł; brak kreatyny tłumaczy ok. 55% spadku |
 
-Raport sam łączy kropki: spadek na Allegro wynika z braku jednego z bestsellerów, a nie ze spadku popytu. Właściciel dostaje gotowe zadanie „sprawdź stan magazynowy i ofertę”, a nie tabelę do samodzielnej analizy.
+Raport nie tylko mówi „mamy spadek”, ale też liczy, jaką jego część tłumaczy konkretna przyczyna. Sam spadek Allegro mieści się jeszcze w normalnej zmienności tego kanału, więc jest oznaczony jako „do obserwacji”. Alertem krytycznym jest brak towaru, bo przy dotychczasowej sprzedaży tydzień bez zamówień zdarza się przypadkiem rzadziej niż raz na 1000 tygodni. Właściciel dostaje konkretne zadanie „sprawdź stan magazynowy i ofertę”, a nie tabelę do samodzielnej analizy.
 
 <table><tr>
 <td width="50%"><img src="docs/screenshots/raport_pdf.png" alt="Raport PDF"></td>
 <td width="50%"><img src="docs/screenshots/email_raport.png" alt="E-mail z raportem"></td>
-</tr><tr><td align="center">Raport PDF (2 strony A4)</td><td align="center">E-mail wysyłany przez Make</td></tr></table>
+</tr><tr><td align="center">Raport PDF (2 strony A4)</td><td align="center">E-mail do wysyłki przez Make</td></tr></table>
+
+### Jak dobrałem progi alertów: test wsteczny
+
+Pierwsza wersja porównywała tydzień z poprzednim tygodniem. Uruchomiona wstecz na wszystkich 47 tygodniach dała **16 fałszywych alertów krytycznych**, czyli kartę w Trello średnio co 3 tygodnie bez powodu. Przy ~100 zamówieniach tygodniowo w kanale zmienność ±15–20% jest normalna. Po zmianach (średnia z 4 tygodni, dwa poziomy spadku, brak towaru liczony z rozkładu Poissona) został **1 fałszywy alert krytyczny w roku**, a prawdziwy incydent z W47 nadal jest wykrywany. Pilnuje tego `tests/test_alerts.py`.
 
 ## Efekt
 
 | Przed | Po |
 |---|---|
-| kilka godzin ręcznej pracy co tydzień | 0 min: raport czeka w skrzynce w poniedziałek o 7:00 |
-| różne wersje „przychodu” w różnych arkuszach | jedna definicja KPI w kodzie (`src/kpis.py`) |
-| problemy widoczne po fakcie | alerty z konkretnym działaniem i właścicielem (Trello) |
-| brak wiedzy, który kanał naprawdę zarabia | marża po prowizjach i po reklamie dla każdego kanału |
+| kilka godzin ręcznej pracy co tydzień | raport generowany automatycznie, człowiek tylko czyta alerty |
+| różne wersje „przychodu” w różnych arkuszach | jedna definicja KPI w kodzie (`src/kpis.py`), a test pilnuje, że dashboard pokazuje te same liczby |
+| problemy widoczne po fakcie | alerty z konkretnym działaniem i właścicielem (Trello), bez zalewu fałszywych alarmów |
+| brak wiedzy, który kanał naprawdę zarabia | marża po prowizjach, logistyce i reklamie dla każdego kanału |
 
-Przykładowy wniosek z danych: Allegro ma najwyższy ROAS (~16×), ale też wysoką prowizję. Sklep WWW przynosi najwięcej przychodu, przy ROAS ok. 3–3,5×. Dopiero **marża po reklamie** pokazuje, że złotówka sprzedaży na Allegro zostawia w firmie więcej niż w sklepie własnym (~40% vs ~24% przychodu).
+Przykładowy wniosek z danych (cały rok): sklep WWW przynosi najwięcej przychodu (52%), ale przy MER ~3,6× i wysokich kosztach reklamy zostawia ~17% przychodu po wszystkich kosztach zmiennych. Allegro ma 36% przychodu, ale **~33% marży po logistyce i reklamie** i daje ponad połowę całej marży firmy. Amazon (~13%) jest najmniej rentowny przez prowizję 15% i opłaty FBA.
+
+> **MER ≠ ROAS kampanii.** MER to cały przychód kanału podzielony przez wydatki reklamowe kanału. Allegro ma MER ~19×, bo większość sprzedaży na Allegro jest organiczna. Do oceny pojedynczych kampanii służy ROAS z panelu reklamowego. Szczegóły w [słowniku KPI](docs/slownik-kpi.md).
 
 ---
 
@@ -66,15 +71,15 @@ Przykładowy wniosek z danych: Allegro ma najwyższy ROAS (~16×), ale też wyso
 
 Otwórz `dashboard/index.html` w przeglądarce. Działa offline, bez serwera i bez instalacji.
 
+- **Alerty tygodnia** z raportu poniedziałkowego (liczone w Pythonie, te same co w PDF i e-mailu)
 - **Filtry**: okres (7 dni / 4 / 13 / 26 / 52 tygodnie), kanały, kategoria produktu
-- **6 KPI** ze zmianą względem poprzedniego okresu tej samej długości
+- **6 KPI** ze zmianą względem poprzedniego okresu tej samej długości: przychód, zamówienia, AOV, MER, marża po logistyce i reklamie, zwroty
 - **Trend przychodu** według kanału (dziennie lub tygodniowo, zależnie od okresu) z tooltipem
-- **Kanały**: udział, marża, ROAS, AOV oraz tabela rentowności po kosztach reklamy
-- **Top 10 produktów** ze zmianą t/t
+- **Kanały**: udział, marża, MER, AOV oraz tabela rentowności CM1 → logistyka → reklama → CM3
+- **Top 10 produktów** ze zmianą do poprzedniego okresu
 - **Kategorie**: przychód i marża %
 - **Heatmapa** dzień tygodnia × godzina, czyli kiedy wysyłać newsletter i kampanie
 - **Klienci nowi i powracający** tydzień po tygodniu
-- **Wnioski automatyczne** liczone na żywo dla wybranych filtrów
 - Tryb jasny i ciemny, paleta kolorów sprawdzona pod kątem daltonizmu, układ responsywny
 
 ![Dashboard – tydzień, tryb ciemny](docs/screenshots/dashboard_7dni_ciemny.png)
@@ -83,25 +88,31 @@ Otwórz `dashboard/index.html` w przeglądarce. Działa offline, bez serwera i b
 
 ```bash
 pip install -r requirements.txt
-python run_all.py
+python run_all.py            # dane demo → czyszczenie → dashboard → raport → Make (dry run)
+python -m pytest -q tests    # testy: czyszczenie, test wsteczny alertów, zgodność dashboardu z raportem
 ```
 
-Wymagany Python 3.10+. Do wygenerowania PDF potrzebny jest Google Chrome lub Chromium. Bez niego powstanie wersja HTML gotowa do druku.
+Wymagany Python 3.10+. Do wygenerowania PDF potrzebny jest Google Chrome lub Chromium (bez niego powstanie wersja HTML gotowa do druku). Test zgodności dashboardu wymaga Node.js (bez niego jest pomijany).
 
 ```bash
 python run_all.py --week 2026-W46      # raport za wybrany tydzień
-python run_all.py --skip-generate      # na prawdziwych eksportach wgranych do data/raw/
+python run_all.py --skip-generate      # na eksportach wgranych do data/raw/ (tak działa harmonogram)
+python run_all.py --skip-notify        # bez wysyłki do Make
 MAKE_WEBHOOK_URL=https://hook.eu2.make.com/... python src/notify.py   # faktyczna wysyłka do Make
 ```
 
 Bez `MAKE_WEBHOOK_URL` krok wysyłki działa w trybie *dry run* i tylko pokazuje, co zostałoby wysłane.
+
+### Harmonogram (GitHub Actions)
+
+W repozytorium portfolio harmonogram jest w `.github/workflows/dashboard-weekly-report.yml` w katalogu głównym repo (w samodzielnym repozytorium projektu: `.github/workflows/weekly-report.yml`). Co poniedziałek o 6:00 UTC (7:00 w Polsce zimą) przelicza dane z `data/raw/`, uruchamia testy, wysyła raport do Make (jeśli w repozytorium ustawiono sekret `MAKE_WEBHOOK_URL`) i commituje odświeżony dashboard oraz raport. GitHub Pages z gałęzi `main` publikuje wtedy nową wersję dashboardu. Na danych demo raport zawsze dotyczy ostatniego tygodnia w danych (2026-W47). W produkcji `data/raw/` zasila codzienny scenariusz Make (opis w `automation/make-scenariusz.md`), a `run_all.py` ostrzega, gdy dane są starsze niż tydzień.
 
 ## Struktura projektu
 
 ```
 ├── run_all.py                    # cały pipeline jednym poleceniem
 ├── src/
-│   ├── config.py                 # kanały, prowizje, progi alertów
+│   ├── config.py                 # kanały, prowizje, koszty logistyki, progi alertów
 │   ├── generate_data.py          # generator realistycznych danych demo
 │   ├── clean_data.py             # czyszczenie + raport jakości danych
 │   ├── kpis.py                   # definicje KPI i reguły alertów (jedno źródło prawdy)
@@ -109,14 +120,14 @@ Bez `MAKE_WEBHOOK_URL` krok wysyłki działa w trybie *dry run* i tylko pokazuje
 │   ├── build_report.py           # raport PDF, e-mail HTML, summary.json
 │   ├── notify.py                 # wysyłka do webhooka Make
 │   └── templates/dashboard_template.html
+├── tests/                        # czyszczenie, test wsteczny alertów, zgodność dashboard = raport
 ├── data/
 │   ├── raw/                      # „brudne” eksporty: zamówienia, katalog, wydatki reklamowe
 │   └── processed/                # dane po czyszczeniu + data_quality_report.md
 ├── dashboard/index.html          # gotowy dashboard
 ├── reports/2026-W47/             # przykładowy raport: PDF, HTML, e-mail, JSON
 ├── automation/make-scenariusz.md # scenariusze Make moduł po module
-├── automation/github-actions-weekly-report.yml  # harmonogram GitHub Actions: poniedziałek 7:00
-└── docs/                         # architektura, słownik KPI, zrzuty ekranu
+└── docs/                         # architektura, słownik KPI, opis do CV, zrzuty ekranu
 ```
 
 ## Czyszczenie danych
@@ -139,23 +150,27 @@ Pełny raport: [`data/processed/data_quality_report.md`](data/processed/data_qua
 ## Dokumentacja
 
 - [Architektura i decyzje projektowe](docs/architektura.md)
-- [Słownik KPI i reguły alertów](docs/slownik-kpi.md)
+- [Słownik KPI, reguły alertów i ograniczenia danych](docs/slownik-kpi.md)
 - [Scenariusze Make, moduł po module](automation/make-scenariusz.md)
 
 ## Czego dotyczy ten projekt (kompetencje)
 
-- **Analiza biznesowa e-commerce**: dobór KPI pod decyzje (marża po prowizjach i po reklamie, ROAS, zwroty, retencja)
+- **Analiza biznesowa e-commerce**: dobór KPI pod decyzje (CM1/CM3, MER vs ROAS, zwroty, retencja), świadomość ograniczeń danych
 - **Data engineering w małej skali**: ETL w pandas, walidacja i raport jakości danych, jedno źródło prawdy dla metryk
+- **Weryfikacja własnej pracy**: test wsteczny reguł alertów, test zgodności dashboardu z raportem, testy w harmonogramie przed wysyłką
 - **Automatyzacja procesów**: harmonogram w GitHub Actions, webhook, scenariusz Make (router, filtry, iterator, obsługa błędów)
 - **Wizualizacja danych**: dashboard bez bibliotek BI, czytelne wykresy, dostępność, tryb ciemny
 - **Myślenie produktowe**: raport mówi, *co zrobić*, a nie tylko *co się stało*
 
-## Możliwe rozszerzenia
+## Ograniczenia i możliwe rozszerzenia
 
-- Podłączenie prawdziwych API (Shopify, Allegro REST, Amazon SP-API); scenariusz opisany w `automation/make-scenariusz.md`
-- Prognoza sprzedaży na kolejny tydzień i wykrywanie anomalii statystycznych zamiast stałych progów
-- Komentarz do raportu generowany przez LLM (Claude / GPT) na podstawie `summary.json`
-- Integracja ze stanami magazynowymi, żeby alert braku towaru był potwierdzany danymi z magazynu
+- Dane są demonstracyjne. Podłączenie prawdziwych API (Shopify, Allegro REST, Amazon SP-API) jest opisane w `automation/make-scenariusz.md`, a eksporty z marketplace'ów trzeba przeliczyć z cen brutto na netto.
+- Koszty logistyki to założenia na zamówienie (`config.py`), do zastąpienia fakturami przewoźnika i raportem opłat FBA.
+- Klienci powracający: w produkcji liczeni osobno dla każdego kanału (Amazon maskuje dane kupującego).
+- Integracja ze stanami magazynowymi: alert *przed* brakiem towaru (dni zapasu), a nie po tygodniu zerowej sprzedaży.
+- Kohorty zakupów powtórnych (30/60/90 dni) i LTV:CAC, kluczowe dla produktów, które się kończą.
+- Porównanie rok do roku po zebraniu ponad roku danych (obecne porównania nie korygują sezonowości).
+- Komentarz do raportu generowany przez LLM (Claude / GPT) na podstawie `summary.json`.
 
 ---
 
@@ -164,12 +179,12 @@ Pełny raport: [`data/processed/data_quality_report.md`](data/processed/data_qua
 
 **Sales dashboard with an automated weekly report** for a multi-channel e-commerce store (own web shop, Allegro, Amazon.pl).
 A Python/pandas pipeline cleans messy marketplace exports (duplicates, mixed date formats, decimal commas, test orders),
-computes KPIs from a single definition (net revenue, gross margin after channel fees, ROAS, contribution margin after ads,
-return rate, returning customers), and detects anomalies with business rules (channel revenue drops, likely stock-outs, low ROAS).
-It produces a self-contained interactive HTML dashboard (no BI licence, works offline), a 2-page PDF report with recommended
-actions, and an HTML email. Every Monday a GitHub Actions job runs the pipeline and posts the results to a Make webhook,
-which emails management, posts to Slack, logs KPIs to Google Sheets and opens a Trello card for every critical alert.
-Demo data is generated for a fictional supplements store.
+computes KPIs from a single definition (net revenue, contribution margin after channel fees (CM1), after fulfilment and ads (CM3),
+MER, return rate, returning customers) and detects issues with business rules (likely stock-outs, channel revenue drops, low MER).
+Alerts compare each week with a 4-week baseline. A backtest over the full year cut false critical alerts from 16 to 1 while still catching
+the planted stock-out. It produces a self-contained interactive HTML dashboard (no BI licence, works offline; a test runs the dashboard's JS in Node
+and checks it matches the Python numbers), a 2-page PDF report with recommended actions, and an HTML email. A weekly GitHub Actions job runs the pipeline and tests,
+then posts the results to a Make webhook (email, Slack, Google Sheets, Trello). Demo data is generated for a fictional supplements store.
 </details>
 
 **Autor:** Patryk Stańczuk · projekt portfolio

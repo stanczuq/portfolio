@@ -3,3 +3,4 @@ numpy>=1.26
 matplotlib>=3.8
 requests>=2.31
 # Do PDF potrzebny jest zainstalowany Google Chrome lub Chromium (tryb headless).
+pytest>=8.0

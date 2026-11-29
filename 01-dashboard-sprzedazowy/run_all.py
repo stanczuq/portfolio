@@ -11,11 +11,15 @@ Użycie:
   python run_all.py                 # pełny przebieg na danych demo
   python run_all.py --skip-generate # na istniejących danych w data/raw (np. prawdziwy eksport)
   python run_all.py --week 2026-W46 # raport za konkretny tydzień
+  python run_all.py --skip-notify   # bez wysyłki do Make (np. żeby najpierw uruchomić testy)
 """
 import argparse
 import sys
 import time
+from datetime import date
 from pathlib import Path
+
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
@@ -37,12 +41,19 @@ def step(name, fn, *a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-generate", action="store_true")
+    ap.add_argument("--skip-notify", action="store_true")
     ap.add_argument("--week")
     ap.add_argument("--dashboard-url", default="https://example.com/dashboard")
     a = ap.parse_args()
     if not a.skip_generate:
         step("Generowanie danych demo", generate_data.main)
     step("Czyszczenie danych", clean_data.main)
+    last = pd.read_csv(clean_data.DATA_PROCESSED / "orders_clean.csv", usecols=["date"]).date.max()
+    age = (date.today() - date.fromisoformat(last)).days
+    if age > 8:
+        print(f"  ! Uwaga: dane kończą się {last} ({age} dni temu). Raport dotyczy ostatniego tygodnia w danych, "
+              f"nie bieżącego – w produkcji sprawdź, czy eksporty z kanałów się zaktualizowały.")
     step("Budowa dashboardu", build_dashboard.main)
     step("Raport tygodniowy", build_report.main, a.week, a.dashboard_url)
-    step("Powiadomienie (Make)", notify.main, a.week)
+    if not a.skip_notify:
+        step("Powiadomienie (Make)", notify.main, a.week)

@@ -94,13 +94,16 @@ def recommendations(s: WeekSummary) -> list[str]:
             rec.append(f"Zweryfikuj stan magazynowy i status oferty: {html.escape(t.split(': ', 1)[1])}. "
                        "Jeśli towar jest niedostępny – ustaw alert niskiego stanu w systemie magazynowym.")
         elif t.startswith("Spadek przychodu"):
-            rec.append(f"Przeanalizuj przyczynę spadku ({html.escape(t.split(': ', 1)[1])}): dostępność ofert, ceny konkurencji, "
-                       "pozycję w wynikach wyszukiwania kanału.")
-        elif t.startswith("Niski ROAS"):
-            rec.append("Przejrzyj kampanie z najniższym ROAS, przesuń budżet do kampanii z ROAS powyżej progu.")
+            ch = t.split(": ", 1)[1].rsplit(" ", 5)[0]
+            known = any(x["title"].startswith("Możliwy brak towaru") and x["title"].endswith(f"({ch})") for x in s.alerts)
+            rec.append(f"{'Po uzupełnieniu towaru sprawdź pozostałą część spadku' if known else 'Przeanalizuj przyczynę spadku'} "
+                       f"({html.escape(t.split(': ', 1)[1])}): dostępność ofert, ceny konkurencji, pozycję w wynikach wyszukiwania kanału.")
+        elif t.startswith("Niski MER"):
+            rec.append(f"{html.escape(t.split(': ', 1)[1].split(' ')[0])}: przejrzyj kampanie w panelach reklamowych (ROAS kampanii), "
+                       "ogranicz te poniżej progu rentowności i sprawdź, czy wzrost budżetu przełożył się na sprzedaż.")
         elif t.startswith("Wysoki odsetek zwrotów"):
             rec.append("Sprawdź powody zwrotów w ostatnim tygodniu (rozmiar akcesoriów, uszkodzenia w transporcie, opisy produktów).")
-        elif t.startswith("Najszybciej rosnący"):
+        elif t.startswith("Wzrost kanału"):
             rec.append(f"Wykorzystaj wzrost: {html.escape(t.split(': ', 1)[1])} – rozważ poszerzenie oferty i budżetu w tym kanale.")
     return rec or ["Brak odchyleń od progów – utrzymaj bieżące działania."]
 
@@ -145,16 +148,17 @@ def build_html(s: WeekSummary, trend_svg: str) -> str:
     t, p = s.total, s.total_prev
     rev_chg = pct_change(t["revenue"], p["revenue"])
     lead = (f"Przychód netto w tygodniu {s.week.split('-W')[1]} wyniósł <b>{fmt_pln(t['revenue'])}</b> "
-            f"({fmt_pct(rev_chg)} t/t) przy <b>{t['orders']}</b> zamówieniach i marży brutto <b>{fmt_pct(t['gross_margin_pct'], False)}</b>. "
+            f"({fmt_pct(rev_chg)} t/t) przy <b>{t['orders']}</b> zamówieniach. Po kosztach towaru, prowizji, logistyki i reklamy "
+            f"zostało <b>{fmt_pln(t['contribution'])}</b> ({fmt_pct(t['contribution_pct'], False)} przychodu). "
             f"Alerty wymagające działania: <b>{sum(a['level'] == 'critical' for a in s.alerts)}</b>.")
 
     kpi_defs = [("Przychód netto", fmt_pln(t["revenue"]), delta_html(t["revenue"], p["revenue"])),
                 ("Zamówienia", f"{t['orders']}", delta_html(t["orders"], p["orders"])),
                 ("Średnia wartość zamówienia", fmt_pln(t["aov"]), delta_html(t["aov"], p["aov"])),
-                ("Marża brutto", fmt_pct(t["gross_margin_pct"], False), delta_html(t["gross_margin_pct"], p["gross_margin_pct"], pp=True)),
+                ("Marża po prowizjach", fmt_pct(t["gross_margin_pct"], False), delta_html(t["gross_margin_pct"], p["gross_margin_pct"], pp=True)),
                 ("Wydatki reklamowe", fmt_pln(t["ad_spend"]), delta_html(t["ad_spend"], p["ad_spend"], inverse=True)),
-                ("ROAS", f"{t['roas']:.1f}×".replace(".", ","), delta_html(t["roas"], p["roas"])),
-                ("Marża po reklamie", fmt_pln(t["contribution"]), delta_html(t["contribution"], p["contribution"])),
+                ("MER (przychód / reklama)", f"{t['mer']:.1f}×".replace(".", ","), delta_html(t["mer"], p["mer"])),
+                ("Marża po logistyce i reklamie", fmt_pln(t["contribution"]), delta_html(t["contribution"], p["contribution"])),
                 ("Odsetek zwrotów", fmt_pct(t["return_rate_pct"], False), delta_html(t["return_rate_pct"], p["return_rate_pct"], inverse=True, pp=True))]
     kpis = "".join(f'<div class="kpi"><div class="l">{l}</div><div class="v">{v}</div><div class="d">{d} t/t</div></div>' for l, v, d in kpi_defs)
 
@@ -166,15 +170,15 @@ def build_html(s: WeekSummary, trend_svg: str) -> str:
     ch_rows = ""
     for ch in CHANNEL_ORDER:
         c, cp = s.by_channel[ch], s.by_channel_prev[ch]
-        roas = f"{c['roas']:.1f}×".replace(".", ",") if c["roas"] else "–"
+        roas = f"{c['mer']:.1f}×".replace(".", ",") if c["mer"] else "–"
         ch_rows += (f'<tr><td><span class="sw" style="background:{COLORS[ch]}"></span>{ch}</td><td class="n">{fmt_pln(c["revenue"])}</td>'
                     f'<td class="n">{delta_html(c["revenue"], cp["revenue"])}</td><td class="n">{c["orders"]}</td>'
                     f'<td class="n">{fmt_pln(c["aov"])}</td><td class="n">{fmt_pct(c["gross_margin_pct"], False)}</td>'
-                    f'<td class="n">{fmt_pln(c["ad_spend"])}</td><td class="n">{roas}</td><td class="n">{fmt_pln(c["contribution"])}</td></tr>')
-    roas_t = f"{t['roas']:.1f}×".replace(".", ",")
+                    f'<td class="n">{fmt_pln(c["logistics"])}</td><td class="n">{fmt_pln(c["ad_spend"])}</td><td class="n">{roas}</td><td class="n">{fmt_pln(c["contribution"])}</td></tr>')
+    roas_t = f"{t['mer']:.1f}×".replace(".", ",")
     ch_rows += (f'<tr class="total"><td>Razem</td><td class="n">{fmt_pln(t["revenue"])}</td><td class="n">{delta_html(t["revenue"], p["revenue"])}</td>'
                 f'<td class="n">{t["orders"]}</td><td class="n">{fmt_pln(t["aov"])}</td><td class="n">{fmt_pct(t["gross_margin_pct"], False)}</td>'
-                f'<td class="n">{fmt_pln(t["ad_spend"])}</td><td class="n">{roas_t}</td><td class="n">{fmt_pln(t["contribution"])}</td></tr>')
+                f'<td class="n">{fmt_pln(t["logistics"])}</td><td class="n">{fmt_pln(t["ad_spend"])}</td><td class="n">{roas_t}</td><td class="n">{fmt_pln(t["contribution"])}</td></tr>')
 
     top_rows = "".join(
         f'<tr><td>{i}. {html.escape(r.product_name)}</td><td class="n">{int(r.units)}</td><td class="n">{fmt_pln(r.revenue)}</td>'
@@ -192,7 +196,7 @@ def build_html(s: WeekSummary, trend_svg: str) -> str:
 <div class="kpis">{kpis}</div>
 <h2>Alerty i sygnały</h2>{alerts}
 <h2>Wyniki według kanału</h2>
-<table><thead><tr><th>Kanał</th><th class="n">Przychód</th><th class="n">t/t</th><th class="n">Zam.</th><th class="n">AOV</th><th class="n">Marża</th><th class="n">Reklama</th><th class="n">ROAS</th><th class="n">Po reklamie</th></tr></thead><tbody>{ch_rows}</tbody></table>
+<table><thead><tr><th>Kanał</th><th class="n">Przychód</th><th class="n">t/t</th><th class="n">Zam.</th><th class="n">AOV</th><th class="n">Marża CM1</th><th class="n">Logistyka</th><th class="n">Reklama</th><th class="n">MER</th><th class="n">CM3</th></tr></thead><tbody>{ch_rows}</tbody></table>
 <div class="break"></div>
 <h2>Przychód netto – ostatnie 12 tygodni</h2>
 <div class="chart">{trend_svg}</div>
@@ -201,7 +205,7 @@ def build_html(s: WeekSummary, trend_svg: str) -> str:
 <div><h2>Kategorie</h2><table><thead><tr><th>Kategoria</th><th class="n">Przychód</th><th class="n">Marża</th></tr></thead><tbody>{cat_rows}</tbody></table>
 <h2>Rekomendowane działania</h2><ol class="rec">{rec}</ol></div>
 </div>
-<div class="foot"><span>Kwoty netto w PLN. Marża brutto = przychód − koszt zakupu − prowizje kanałów. Progi alertów: spadek kanału ≤ {ALERTS['channel_revenue_drop_pct']:.0f}%, ROAS &lt; {ALERTS['roas_min']:.0f}, zwroty &gt; {ALERTS['return_rate_max_pct']:.0f}%.</span><span>Wygenerowano automatycznie · dane demonstracyjne</span></div>
+<div class="foot"><span>Kwoty netto w PLN. CM1 = przychód − koszt towaru − prowizje; CM3 = CM1 − logistyka (założenie kosztu na zamówienie) − reklama. MER = przychód kanału / wydatki reklamowe (ROAS całkowity, nie ROAS kampanii). Alerty porównują tydzień ze średnią z {ALERTS['baseline_weeks']} poprzednich tygodni.</span><span>Wygenerowano automatycznie · dane demonstracyjne</span></div>
 </div></body></html>"""
 
 
@@ -215,8 +219,8 @@ def build_email(s: WeekSummary, dashboard_url: str) -> str:
     d = lambda c, pv, **kw: delta_html(c, pv, **kw).replace('class="good"', 'style="color:#006300;font-weight:600"').replace('class="bad"', 'style="color:#b42727;font-weight:600"').replace('class="muted"', 'style="color:#77766f"')
     kpis = (cell("Przychód netto", fmt_pln(t["revenue"]), d(t["revenue"], p["revenue"])) +
             cell("Zamówienia", str(t["orders"]), d(t["orders"], p["orders"])) +
-            cell("Marża brutto", fmt_pct(t["gross_margin_pct"], False), d(t["gross_margin_pct"], p["gross_margin_pct"], pp=True)) +
-            cell("ROAS", f"{t['roas']:.1f}×".replace(".", ","), d(t["roas"], p["roas"])))
+            cell("Marża po log. i reklamie", fmt_pln(t["contribution"]), d(t["contribution"], p["contribution"])) +
+            cell("MER", f"{t['mer']:.1f}×".replace(".", ","), d(t["mer"], p["mer"])))
     alerts = "".join(
         f'<tr><td style="padding:8px 10px;border-left:4px solid {LEVEL_COLOR[a["level"]]};background:#f6f5f2">'
         f'<div style="font-size:11px;color:#77766f;text-transform:uppercase">{LEVEL_NAME[a["level"]]}</div>'
@@ -264,12 +268,12 @@ def main(week: str | None = None, dashboard_url: str = "https://example.com/dash
         "week": s.week, "date_from": s.start.date().isoformat(), "date_to": s.end.date().isoformat(),
         "kpi": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in t.items()},
         "kpi_change_pct": {k: (round(pct_change(t[k], s.total_prev[k]), 1) if pct_change(t[k], s.total_prev[k]) is not None else None)
-                           for k in ("revenue", "orders", "aov", "roas", "contribution")},
+                           for k in ("revenue", "orders", "aov", "mer", "contribution")},
         "alerts": s.alerts,
         "critical_alerts": sum(a["level"] == "critical" for a in s.alerts),
         "slack_text": (f"*Raport tygodniowy {STORE_NAME} – {s.week}*\n"
                        f"Przychód: {fmt_pln(t['revenue'])} ({fmt_pct(pct_change(t['revenue'], s.total_prev['revenue']))} t/t) · "
-                       f"Zamówienia: {t['orders']} · ROAS: {t['roas']:.1f}\n" +
+                       f"Zamówienia: {t['orders']} · MER: {t['mer']:.1f}× · Marża po log. i reklamie: {fmt_pln(t['contribution'])}\n" +
                        "\n".join(f"{':red_circle:' if a['level'] == 'critical' else ':large_yellow_circle:' if a['level'] == 'warning' else ':large_green_circle:'} {a['title']}" for a in s.alerts)),
         "files": {"pdf": pdf_path.name if has_pdf else None, "email_html": f"email_{s.week}.html"},
     }

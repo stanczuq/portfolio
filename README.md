@@ -10,7 +10,7 @@
 | 02 | [Automatyzacja zamówień w Make](02-automatyzacja-zamowien-make) | Jak obsłużyć każde zamówienie od webhooka do paczki bez ręcznej pracy? | Make, REST API, Google Sheets, Gmail, Slack, Python | [opis i blueprinty](02-automatyzacja-zamowien-make) |
 | 03 | [Asystent AI obsługi klienta](03-asystent-ai-obslugi-klienta) | Jak odpowiadać klientom od razu, ale bez ryzyka? | Claude API, RAG, guardrails, ewaluacja, FastAPI, Make | [czat](https://stanczuq.github.io/portfolio/03-asystent-ai-obslugi-klienta/web/) |
 
-Projekty korzystają z tych samych danych: ten sam katalog produktów, wyprzedana kreatyna `KRE-500`, która w projekcie 1 wywołuje alert spadku Allegro,
+Projekty korzystają z tych samych danych: ten sam katalog produktów, wyprzedana kreatyna `KRE-500`, która w projekcie 1 wywołuje alert braku towaru na Allegro,
 w projekcie 2 kieruje zamówienie na trasę „brak towaru”, a w projekcie 3 asystent odpowiada klientowi, kiedy wróci na stan.
 
 ## Uruchomienie lokalne

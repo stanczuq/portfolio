@@ -129,6 +129,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ins .ico.good { background: var(--good); } .ins .ico.critical { background: var(--critical); } .ins .ico.info { background: var(--seq-550); } .ins .ico.warning { background: var(--warning); color: #3a2a00; }
 .ins b { font-weight: 600; }
 .ins .lvl { font-size: 11px; color: var(--text-muted); display: block; }
+.insights.wk { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 
 .heat-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
 .heat-legend .ramp { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--seq-100), var(--seq-400), var(--seq-700)); }
@@ -173,6 +174,10 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-muted); display: f
   <section class="kpis" id="kpis" aria-label="Kluczowe wskaźniki"></section>
 
   <section class="grid">
+    <div class="card span-12" id="weekAlertsCard">
+      <div class="card-head"><div><h2 id="weekAlertsTitle">Alerty tygodnia</h2><div class="c-sub">Te same reguły co w raporcie poniedziałkowym (<code>src/kpis.py</code>): tydzień porównany ze średnią z 4 poprzednich tygodni. Nie zależą od filtrów.</div></div></div>
+      <div class="insights wk" id="weekAlerts"></div>
+    </div>
     <div class="card span-8">
       <div class="card-head">
         <div><h2>Przychód netto w czasie</h2><div class="c-sub" id="trendSub"></div></div>
@@ -181,15 +186,15 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-muted); display: f
       <div id="trendChart"></div>
     </div>
     <div class="card span-4">
-      <div class="card-head"><div><h2>Wnioski automatyczne</h2><div class="c-sub">Reguły biznesowe liczone dla wybranego okresu</div></div></div>
+      <div class="card-head"><div><h2>Wnioski dla wybranego okresu</h2><div class="c-sub">Opis zmian względem poprzedniego okresu tej samej długości (bez korekty sezonowości). Alerty są wyżej.</div></div></div>
       <div class="insights" id="insights"></div>
     </div>
 
     <div class="card span-5">
-      <div class="card-head"><div><h2>Kanały sprzedaży</h2><div class="c-sub">Przychód, marża po prowizjach i ROAS kampanii</div></div></div>
+      <div class="card-head"><div><h2>Kanały sprzedaży</h2><div class="c-sub">Przychód, marża po prowizjach (CM1) i MER = przychód kanału / wydatki reklamowe</div></div></div>
       <div id="channelChart"></div>
-      <h2 style="margin-top:14px">Rentowność po kosztach reklamy</h2>
-      <div class="c-sub" style="margin-bottom:6px">Marża brutto minus wydatki reklamowe przypisane do kanału</div>
+      <h2 style="margin-top:14px">Rentowność kanałów po wszystkich kosztach zmiennych</h2>
+      <div class="c-sub" style="margin-bottom:6px">CM1 (po towarze i prowizjach) − logistyka (założony koszt na zamówienie) − reklama = CM3</div>
       <div id="channelTable"></div>
     </div>
     <div class="card span-7">
@@ -198,7 +203,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-muted); display: f
     </div>
 
     <div class="card span-6">
-      <div class="card-head"><div><h2>Kategorie: przychód i marża brutto</h2><div class="c-sub">Słupek = przychód, etykieta = marża % po kosztach zakupu i prowizjach</div></div></div>
+      <div class="card-head"><div><h2>Kategorie: przychód i marża po prowizjach</h2><div class="c-sub">Słupek = przychód, etykieta = marża % po kosztach zakupu i prowizjach</div></div></div>
       <div id="catChart"></div>
     </div>
     <div class="card span-6">
@@ -211,7 +216,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-muted); display: f
 
     <div class="card span-12">
       <div class="card-head">
-        <div><h2>Klienci nowi i powracający</h2><div class="c-sub" id="custSub">Liczba klientów składających zamówienie w tygodniu</div></div>
+        <div><h2>Klienci nowi i powracający</h2><div class="c-sub" id="custSub">Liczba klientów składających zamówienie w tygodniu. „Nowy” = pierwsze zamówienie od początku danych, więc w pierwszych tygodniach historii udział nowych jest zawyżony.</div></div>
         <div class="legend"><span><i style="background:var(--seq-250)"></i>Nowi</span><span><i style="background:var(--seq-550)"></i>Powracający</span></div>
       </div>
       <div id="custChart"></div>
@@ -242,7 +247,7 @@ const fmtDY = d => dayDate(d).toLocaleDateString('pl-PL', { day: 'numeric', mont
 const LAST_DAY = Math.round((new Date(DATA.end + 'T00:00:00') - START) / 864e5);
 const CH_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'];
 const DOW = ['pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'];
-const R = { day: 0, hour: 1, ch: 2, prod: 3, qty: 4, rev: 5, margin: 6, ret: 7, isNew: 8, order: 9, cust: 10 };
+const R = { day: 0, hour: 1, ch: 2, prod: 3, qty: 4, rev: 5, margin: 6, ret: 7, isNew: 8, order: 9, cust: 10, ful: 11 };
 
 /* ---------- stan ---------- */
 const state = { days: 91, channels: new Set([0, 1, 2]), cat: -1 };
@@ -255,17 +260,19 @@ function slice(from, to) {
   return { rows, mk, from, to };
 }
 function kpis(s) {
-  let rev = 0, margin = 0; const orders = new Set(), retOrders = new Set(), keptOrders = new Set(), cust = new Set(), newCust = new Set();
+  let rev = 0, margin = 0, logistics = 0; const orders = new Set(), retOrders = new Set(), keptOrders = new Set(), cust = new Set(), newCust = new Set();
   for (const r of s.rows) {
-    orders.add(r[R.order]); cust.add(r[R.cust]);
+    orders.add(r[R.order]); cust.add(r[R.cust]); logistics += r[R.ful];
     if (r[R.isNew]) newCust.add(r[R.cust]);
     if (r[R.ret]) { retOrders.add(r[R.order]); continue; }
     rev += r[R.rev]; margin += r[R.margin]; keptOrders.add(r[R.order]);
   }
-  // przy filtrze kategorii nie przypisujemy całego budżetu reklamowego – ROAS liczony tylko bez filtra kategorii
+  // Te same wzory co kpi_block() w src/kpis.py (zgodność sprawdza tests/test_dashboard_parity.py).
+  // Przy filtrze kategorii nie przypisujemy budżetu reklamowego – MER i CM3 tylko bez filtra kategorii.
   const spend = state.cat < 0 ? s.mk.reduce((a, m) => a + m[2], 0) : null;
   return { rev, margin, orders: orders.size, aov: keptOrders.size ? rev / keptOrders.size : 0,
-    marginPct: rev ? 100 * margin / rev : 0, spend, roas: spend ? rev / spend : null,
+    marginPct: rev ? 100 * margin / rev : 0, logistics, spend, mer: spend ? rev / spend : null,
+    contribution: spend != null ? margin - logistics - spend : null,
     retPct: orders.size ? 100 * retOrders.size / orders.size : 0, customers: cust.size, newCustomers: newCust.size };
 }
 function delta(cur, prev) { return (prev == null || prev === 0 || cur == null) ? null : 100 * (cur - prev) / Math.abs(prev); }
@@ -310,8 +317,8 @@ function renderKpis(cur, prev, hasPrev) {
     { k: 'rev', label: 'Przychód netto', fmt: plnShort, help: 'Sprzedaż netto po rabatach, bez zwróconych zamówień' },
     { k: 'orders', label: 'Zamówienia', fmt: v => nf0.format(v), help: 'Liczba zamówień (bez anulowanych i testowych)' },
     { k: 'aov', label: 'Średnia wartość zamówienia', fmt: pln, help: 'AOV = przychód / liczba niezwróconych zamówień' },
-    { k: 'marginPct', label: 'Marża brutto', fmt: pct, pp: true, help: 'Przychód − koszt zakupu towaru − prowizje kanałów' },
-    { k: 'roas', label: 'ROAS', fmt: v => v == null ? '–' : nf1.format(v) + '×', help: 'Przychód / wydatki reklamowe (Meta, Google, Allegro Ads, Amazon Ads). Niedostępny przy filtrze kategorii.' },
+    { k: 'mer', label: 'MER', fmt: v => v == null ? '–' : nf1.format(v) + '×', help: 'Marketing Efficiency Ratio = cały przychód / wszystkie wydatki reklamowe (tzw. ROAS całkowity). To nie jest ROAS kampanii z panelu reklamowego – obejmuje też sprzedaż organiczną. Niedostępny przy filtrze kategorii.' },
+    { k: 'contribution', label: 'Marża po logistyce i reklamie', fmt: plnShort, help: 'CM3 = przychód − koszt towaru − prowizje − logistyka (założony koszt na zamówienie) − reklama. Niedostępna przy filtrze kategorii.' },
     { k: 'retPct', label: 'Odsetek zwrotów', fmt: pct, pp: true, inverse: true, help: 'Zamówienia zwrócone / wszystkie zamówienia' },
   ];
   document.getElementById('kpis').innerHTML = defs.map(d => {
@@ -389,8 +396,11 @@ function renderTrend(s) {
 
 /* ---------- kanały ---------- */
 function renderChannels(s) {
-  const agg = DATA.channels.map((name, ch) => ({ ch, name, rev: 0, margin: 0, spend: 0, orders: new Set() }));
-  for (const r of s.rows) { agg[r[R.ch]].orders.add(r[R.order]); if (!r[R.ret]) { agg[r[R.ch]].rev += r[R.rev]; agg[r[R.ch]].margin += r[R.margin]; } }
+  const agg = DATA.channels.map((name, ch) => ({ ch, name, rev: 0, margin: 0, logistics: 0, spend: 0, orders: new Set() }));
+  for (const r of s.rows) {
+    const a = agg[r[R.ch]]; a.logistics += r[R.ful];
+    if (!r[R.ret]) { a.orders.add(r[R.order]); a.rev += r[R.rev]; a.margin += r[R.margin]; }  // AOV: tylko niezwrócone, jak w kpis.py
+  }
   for (const m of s.mk) agg[m[1]].spend += m[2];
   const list = agg.filter(a => state.channels.has(a.ch));
   const total = list.reduce((a, b) => a + b.rev, 0) || 1;
@@ -407,23 +417,23 @@ function renderChannels(s) {
     el('rect', { x: lw, y: y0 + 4, width: iw, height: 20, rx: 4, fill: 'var(--surface-2)' }, svg);
     el('path', { d: `M${lw},${y0 + 4}h${bw - 4}a4,4 0 0 1 4,4v12a4,4 0 0 1 -4,4h${-(bw - 4)}z`, fill: CH_COLORS[a.ch] }, svg);
     el('text', { x: lw + iw + 8, y: y0 + 18, class: 'dlabel', style: 'fill:var(--text-primary)' }, svg).textContent = plnShort(a.rev).replace(' zł', '');
-    const roas = a.spend ? nf1.format(a.rev / a.spend) + '×' : '–';
+    const roas = a.spend ? nf1.format(a.rev / a.spend) + '×' : '–';  // MER kanału
     const mp = a.rev ? pct(100 * a.margin / a.rev) : '–';
     el('text', { x: lw, y: y0 + 42, style: 'fill:var(--text-secondary);font-size:11px' }, svg).textContent =
-      `Marża ${mp} · ROAS ${state.cat < 0 ? roas : '–'} · AOV ${pln(a.rev / Math.max(a.orders.size, 1))}`;
+      `Marża CM1 ${mp} · MER ${state.cat < 0 ? roas : '–'} · AOV ${pln(a.rev / Math.max(a.orders.size, 1))}`;
     const hit = el('rect', { x: 0, y: y0, width: w, height: rowH - 6, fill: 'transparent' }, svg);
     hit.addEventListener('mousemove', ev => showTip(`<div class="t-title">${a.name}</div>` + row('Przychód netto', pln(a.rev), CH_COLORS[a.ch]) +
-      row('Marża brutto', pln(a.margin)) + row('Wydatki reklamowe', pln(a.spend)) + row('ROAS', state.cat < 0 ? roas : '–') + row('Zamówienia', nf0.format(a.orders.size)), ev));
+      row('Marża po prowizjach (CM1)', pln(a.margin)) + row('Logistyka', pln(a.logistics)) + row('Wydatki reklamowe', pln(a.spend)) + row('MER', state.cat < 0 ? roas : '–') + row('Zamówienia (niezwrócone)', nf0.format(a.orders.size)), ev));
     hit.addEventListener('mouseleave', hideTip);
   });
-  const tot = list.reduce((a, b) => ({ rev: a.rev + b.rev, margin: a.margin + b.margin, spend: a.spend + b.spend }), { rev: 0, margin: 0, spend: 0 });
+  const tot = list.reduce((a, b) => ({ rev: a.rev + b.rev, margin: a.margin + b.margin, logistics: a.logistics + b.logistics, spend: a.spend + b.spend }), { rev: 0, margin: 0, logistics: 0, spend: 0 });
   const tr = (name, a, sw, bold) => {
-    const contrib = a.margin - a.spend, cp = a.rev ? 100 * contrib / a.rev : 0;
+    const contrib = a.margin - a.logistics - a.spend, cp = a.rev ? 100 * contrib / a.rev : 0;
     return `<tr${bold ? ' style="font-weight:600"' : ''}><td>${sw ? `<span class="chip-sw" style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${sw};margin-right:6px"></span>` : ''}${name}</td>
-      <td class="num">${plnShort(a.margin)}</td><td class="num">${state.cat < 0 ? plnShort(a.spend) : '–'}</td>
+      <td class="num">${plnShort(a.margin)}</td><td class="num">${plnShort(a.logistics)}</td><td class="num">${state.cat < 0 ? plnShort(a.spend) : '–'}</td>
       <td class="num">${state.cat < 0 ? plnShort(contrib) : '–'}</td><td class="num">${state.cat < 0 ? pct(cp) : '–'}</td></tr>`;
   };
-  document.getElementById('channelTable').innerHTML = `<table class="tbl"><thead><tr><th>Kanał</th><th class="num">Marża brutto</th><th class="num">Reklama</th><th class="num">Po reklamie</th><th class="num">% przych.</th></tr></thead><tbody>` +
+  document.getElementById('channelTable').innerHTML = `<table class="tbl"><thead><tr><th>Kanał</th><th class="num">CM1</th><th class="num">Logistyka</th><th class="num">Reklama</th><th class="num">CM3</th><th class="num">% przych.</th></tr></thead><tbody>` +
     list.map(a => tr(a.name, a, CH_COLORS[a.ch])).join('') + (list.length > 1 ? tr('Razem', tot, null, true) : '') + `</tbody></table>`;
 }
 
@@ -461,7 +471,7 @@ function renderCats(s) {
     el('text', { x: lw + bw + 8, y: y0 + 16, class: 'dlabel', style: 'fill:var(--text-primary)' }, svg).textContent = plnShort(a.rev).replace(' zł', '');
     el('text', { x: w, y: y0 + 16, 'text-anchor': 'end', style: 'fill:var(--text-secondary);font-size:12px' }, svg).textContent = `marża ${pct(100 * a.margin / a.rev)}`;
     const hit = el('rect', { x: 0, y: y0 - 4, width: w, height: rowH - 4, fill: 'transparent' }, svg);
-    hit.addEventListener('mousemove', ev => showTip(`<div class="t-title">${a.name}</div>` + row('Przychód netto', pln(a.rev), 'var(--seq-400)') + row('Marża brutto', pln(a.margin)) + row('Marża %', pct(100 * a.margin / a.rev)), ev));
+    hit.addEventListener('mousemove', ev => showTip(`<div class="t-title">${a.name}</div>` + row('Przychód netto', pln(a.rev), 'var(--seq-400)') + row('Marża po prowizjach', pln(a.margin)) + row('Marża %', pct(100 * a.margin / a.rev)), ev));
     hit.addEventListener('mouseleave', hideTip);
   });
 }
@@ -492,7 +502,8 @@ function renderCustomers(s) {
   const w0 = Math.floor(s.from / 7), w1 = Math.floor(s.to / 7), n = w1 - w0 + 1;
   const sets = Array.from({ length: n }, () => ({ nw: new Set(), all: new Set() }));
   for (const r of s.rows) { const b = sets[Math.floor(r[R.day] / 7) - w0]; b.all.add(r[R.cust]); if (r[R.isNew]) b.nw.add(r[R.cust]); }
-  document.getElementById('custSub').textContent = 'Liczba klientów składających zamówienie w tygodniu' + (state.days < 91 ? ' · zawsze min. 13 tygodni, żeby widać było trend' : '');
+  document.getElementById('custSub').textContent = 'Liczba klientów składających zamówienie w tygodniu' + (state.days < 91 ? ' · zawsze min. 13 tygodni, żeby widać było trend' : '') +
+    '. „Nowy” = pierwsze zamówienie od początku danych, więc w pierwszych tygodniach historii udział nowych jest zawyżony.';
   const vals = sets.map(b => ({ nw: b.nw.size, ret: b.all.size - b.nw.size }));
   const box = document.getElementById('custChart');
   const { svg, w, h } = svgFor(box, 200);
@@ -525,32 +536,19 @@ function renderInsights(s, p, cur, prev) {
   const lvlName = { good: 'Pozytywne', critical: 'Wymaga uwagi', info: 'Informacja', warning: 'Do obserwacji' };
   if (p) {
     const d = delta(cur.rev, prev.rev);
-    if (d != null) out.push({ lvl: d >= 0 ? 'good' : 'critical', html: `Przychód <b>${d >= 0 ? 'wzrósł' : 'spadł'} o ${nf1.format(Math.abs(d))}%</b> względem poprzednich ${s.to - s.from + 1} dni (${plnShort(cur.rev)} vs ${plnShort(prev.rev)}).` });
-    // kanał z największą zmianą
+    if (d != null) out.push({ lvl: d >= 0 ? 'good' : 'warning', html: `Przychód <b>${d >= 0 ? 'wzrósł' : 'spadł'} o ${nf1.format(Math.abs(d))}%</b> względem poprzednich ${s.to - s.from + 1} dni (${plnShort(cur.rev)} vs ${plnShort(prev.rev)}).` });
+    // kanał z największą zmianą – opis, nie alert (alerty liczy kpis.py i są pokazane wyżej)
     const byCh = (rows) => { const a = [0, 0, 0]; for (const r of rows) if (!r[R.ret]) a[r[R.ch]] += r[R.rev]; return a; };
     const c1 = byCh(s.rows), c0 = byCh(p.rows);
     const ch = [...state.channels].map(c => ({ c, d: delta(c1[c], c0[c]), diff: c1[c] - c0[c] })).filter(x => x.d != null);
     if (ch.length > 1) {
-      const worst = ch.sort((a, b) => a.diff - b.diff)[0];
-      if (worst.d < -10) out.push({ lvl: 'critical', html: `Największy spadek: <b>${DATA.channels[worst.c]} ${nf0.format(worst.d)}%</b> (${plnShort(worst.diff)}). Sprawdź dostępność ofert i budżet kampanii.` });
-      const best = ch.sort((a, b) => b.d - a.d)[0];
-      if (best.d > 5) out.push({ lvl: 'good', html: `Najszybciej rośnie <b>${DATA.channels[best.c]}: +${nf0.format(best.d)}%</b>.` });
-    }
-    // produkty, które zniknęły ze sprzedaży w kanale
-    if (s.to - s.from + 1 <= 28) {
-      const key = r => r[R.ch] * 1000 + r[R.prod];
-      const pc = new Map(), cc = new Map();
-      for (const r of p.rows) pc.set(key(r), (pc.get(key(r)) || 0) + r[R.qty]);
-      for (const r of s.rows) cc.set(key(r), (cc.get(key(r)) || 0) + r[R.qty]);
-      const len = s.to - s.from + 1;
-      for (const [k, q] of pc) if (q / len * 7 >= 6 && !cc.get(k)) {
-        out.push({ lvl: 'critical', html: `<b>${DATA.products[k % 1000][1]}</b> nie sprzedał się ani razu w kanale <b>${DATA.channels[Math.floor(k / 1000)]}</b> (wcześniej ${nf0.format(q)} szt.). Możliwy brak towaru lub wyłączona oferta.` });
-      }
+      const top = ch.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+      out.push({ lvl: 'info', html: `Największa zmiana w złotych: <b>${DATA.channels[top.c]} ${top.d >= 0 ? '+' : ''}${nf0.format(top.d)}%</b> (${top.diff >= 0 ? '+' : ''}${plnShort(top.diff)}).` });
     }
   }
-  if (cur.roas != null && cur.roas < 3) out.push({ lvl: 'warning', html: `ROAS <b>${nf1.format(cur.roas)}×</b> jest poniżej progu 3×. Przejrzyj kampanie o najniższej skuteczności.` });
-  if (p && cur.roas != null && prev.roas != null) {
-    const d = delta(cur.roas, prev.roas); if (Math.abs(d) > 8) out.push({ lvl: d > 0 ? 'good' : 'warning', html: `Skuteczność reklam (ROAS) ${d > 0 ? 'poprawiła się' : 'pogorszyła się'} o <b>${nf0.format(Math.abs(d))}%</b> (${nf1.format(prev.roas)}× → ${nf1.format(cur.roas)}×).` });
+  if (cur.mer != null && cur.mer < DATA.cfg.mer_min) out.push({ lvl: 'warning', html: `MER <b>${nf1.format(cur.mer)}×</b> jest poniżej progu ${nf1.format(DATA.cfg.mer_min)}× (ten sam próg co w raporcie).` });
+  if (p && cur.mer != null && prev.mer != null) {
+    const d = delta(cur.mer, prev.mer); if (Math.abs(d) > 8) out.push({ lvl: d > 0 ? 'good' : 'warning', html: `MER ${d > 0 ? 'poprawił się' : 'pogorszył się'} o <b>${nf0.format(Math.abs(d))}%</b> (${nf1.format(prev.mer)}× → ${nf1.format(cur.mer)}×).` });
   }
   // szczyt zamówień
   const hours = new Array(24).fill(0), seen = new Set();
@@ -560,6 +558,17 @@ function renderInsights(s, p, cur, prev) {
   out.push({ lvl: 'info', html: `Szczyt zamówień o <b>${peak}:00</b>; ${nf0.format(share)}% zamówień wpada między 18:00 a 22:00 – najlepsze okno na wysyłkę newslettera i push.` });
   if (cur.customers) out.push({ lvl: 'info', html: `<b>${nf0.format(100 * (cur.customers - cur.newCustomers) / cur.customers)}%</b> kupujących to klienci powracający (${nf0.format(cur.customers - cur.newCustomers)} z ${nf0.format(cur.customers)}).` });
   document.getElementById('insights').innerHTML = out.slice(0, 6).map(o => `<div class="ins"><span class="ico ${o.lvl}" aria-hidden="true">${ico[o.lvl]}</span><div><span class="lvl">${lvlName[o.lvl]}</span>${o.html}</div></div>`).join('');
+}
+
+/* ---------- alerty tygodniowe (policzone w Pythonie, kpis.build_alerts) ---------- */
+function renderWeekAlerts() {
+  const ico = { good: '▲', critical: '!', warning: '!' };
+  const lvlName = { good: 'Pozytywne', critical: 'Wymaga działania', warning: 'Do obserwacji' };
+  const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  document.getElementById('weekAlertsTitle').textContent = `Alerty tygodnia ${DATA.week.id} (${DATA.week.from} – ${DATA.week.to})`;
+  document.getElementById('weekAlerts').innerHTML = DATA.week.alerts.length
+    ? DATA.week.alerts.map(a => `<div class="ins"><span class="ico ${a.level}" aria-hidden="true">${ico[a.level]}</span><div><span class="lvl">${lvlName[a.level]}</span><b>${esc(a.title)}</b><br>${esc(a.detail)}</div></div>`).join('')
+    : '<div class="ins"><span class="ico good">✓</span><div>Brak alertów – wszystkie wskaźniki w normie.</div></div>';
 }
 
 /* ---------- render ---------- */
@@ -574,6 +583,7 @@ function render() {
   renderTrend(s); renderChannels(s); renderTop(s, p); renderCats(s); renderHeat(s);
   renderCustomers(state.days < 91 ? slice(Math.max(0, to - 90), to) : s);
   renderInsights(s, p, cur, prev);
+  renderWeekAlerts();
 }
 
 /* ---------- init ---------- */
