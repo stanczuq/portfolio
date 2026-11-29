@@ -141,11 +141,11 @@ Przykładowy wynik:
 
 ```
 nr         wartość  ryzyko  oczekiwana trasa     opis
-#53326      223.00       0  D2: realizacja       poprawne zamówienie
-#53327      183.00       0  D1: brak towaru      zawiera wyprzedany produkt KRE-500
-#53332      150.99       0  A: duplikat          duplikat: ponowna dostawa webhooka
-#53333     1824.00     135  C: do weryfikacji    podejrzane: nowy klient, jednorazowy e-mail, 12 szt., inne miasto, pobranie
-#53335      124.99       0  B: błędne dane       błędne dane (zip)
+#23957      223.00       0  D2: realizacja       poprawne zamówienie
+#23958      183.00       0  D1: brak towaru      zawiera wyprzedany produkt KRE-500
+#23963      150.99       0  A: duplikat          duplikat: ponowna dostawa webhooka
+#23964     1824.00     135  C: do weryfikacji    podejrzane: nowy klient, jednorazowy e-mail, 12 szt., inne miasto, pobranie
+#23966      124.99       0  B: błędne dane       błędne dane (zip)
 ```
 
 ## Struktura projektu
