@@ -32,6 +32,9 @@ def decide(intent: str, sentiment: str, confidence: float, legal_threat: bool,
     if order_lookup and order_lookup.get("status") == "znaleziono" \
             and order_lookup["zamowienie"]["status"] == "wymaga potwierdzenia":
         reasons.append("zamówienie wstrzymane do weryfikacji: kontakt konsultanta")
+    if order_lookup and order_lookup.get("status") == "znaleziono" and order_lookup["zamowienie"].get("opoznienie"):
+        reasons.append(f"przesyłka opóźniona ({order_lookup['zamowienie']['dni_robocze_od_nadania']} dni roboczych "
+                       "bez zmiany statusu): reklamacja u przewoźnika")
     reasons += flags
     if reasons:
         return "DRAFT", reasons

@@ -15,7 +15,7 @@ from . import config, guardrails, policy
 from .knowledge_base import KnowledgeBase
 from .llm import ClaudeLLM, OfflineLLM
 from .store import Store
-from .text import extract_email, extract_order_number, mask_pii
+from .text import extract_email, extract_order_number, format_date_pl, mask_pii
 
 # Dopowiedzenie do zapytania BM25 zależne od intencji: krótkie pytania („a w ciąży?”) też trafią we właściwy fragment.
 INTENT_HINTS = {
@@ -31,6 +31,9 @@ INTENT_DOCS = {
     "reklamacja": ["reklamacje"], "platnosc": ["platnosci"], "produkt": ["produkty"],
     "dostepnosc": ["produkty"], "zmiana_zamowienia": ["zamowienia"], "zdrowie": ["produkty"],
 }
+ORDER_INTENTS = ("status_zamowienia", "zmiana_zamowienia", "reklamacja", "zwrot")
+MAX_HISTORY_TURNS = 3   # ile ostatnich wiadomości klienta bierzemy pod uwagę przy dopytaniach
+
 ROUTE_HINTS = {
     "AUTO": "Odpowiedź zostanie wysłana automatycznie.",
     "DRAFT": "To szkic do akceptacji konsultanta.",
@@ -50,19 +53,35 @@ class Assistant:
                channel: str = "chat") -> dict:
         t0 = time.perf_counter()
         message, in_flags = guardrails.check_input(message)
-        earlier = " ".join(m["content"] for m in (history or []) if m.get("role") == "user")
+        user_turns = [m["content"] for m in (history or []) if m.get("role") == "user"][-MAX_HISTORY_TURNS:]
+        last_user = user_turns[-1] if user_turns else ""
 
-        order_number = extract_order_number(message) or extract_order_number(earlier)
+        own_order_number = extract_order_number(message)
         email = (sender_email or extract_email(message) or "").lower() or None
 
-        cls, u1 = self.llm.classify(message if not earlier else f"{earlier}\n{message}", bool(order_number))
+        # Klasyfikujemy BIEŻĄCĄ wiadomość. Wcześniej klasyfikowana była cała historia rozmowy sklejona
+        # w jeden tekst, więc intencje z priorytetem (zdrowie, anulowanie, reklamacja) „przyklejały się”
+        # do każdego kolejnego pytania i asystent w kółko dawał tę samą odpowiedź.
+        cls, u1 = self.llm.classify(message, bool(own_order_number))
+        if cls["intent"] == "inne" and last_user:
+            # Krótkie dopytanie („a w ciąży?”, „a ile to kosztuje?”) rozumiemy w kontekście poprzedniego pytania,
+            # ale nastrój i groźby prawne zawsze oceniamy tylko z bieżącej wiadomości.
+            follow, u_f = self.llm.classify(f"{last_user}\n{message}", bool(own_order_number))
+            u1 = {k: u1.get(k, 0) + u_f.get(k, 0) for k in ("input_tokens", "output_tokens")}
+            if follow["intent"] != "inne":
+                cls = {**cls, "intent": follow["intent"], "confidence": min(follow["confidence"], 0.75)}
         intent = cls["intent"]
 
+        # Numer zamówienia z wcześniejszych wiadomości przydaje się tylko, gdy bieżące pytanie dotyczy zamówienia.
+        order_number = own_order_number
+        if not order_number and intent in ORDER_INTENTS:
+            order_number = next((n for n in map(extract_order_number, reversed(user_turns)) if n), None)
+
         order_lookup = None
-        if intent in ("status_zamowienia", "zmiana_zamowienia", "reklamacja", "zwrot") or order_number:
+        if intent in ORDER_INTENTS or order_number:
             order_lookup = self.store.lookup_order(order_number, email)
         products = [{"sku": p.sku, "nazwa": p.name, "cena": p.price, "dostepny": p.available,
-                     "dostawa_planowana": p.restock_date} for p in self.store.find_products(message)]
+                     "dostawa_planowana": format_date_pl(p.restock_date)} for p in self.store.find_products(message)]
         hits = self.kb.search(f"{message} {INTENT_HINTS.get(intent, '')}", k=3, prefer_docs=INTENT_DOCS.get(intent), boost=2.0)
         kb = [{"id": c.id, "title": c.title, "text": c.text, "score": s} for c, s in hits]
 
@@ -71,7 +90,7 @@ class Assistant:
 
         # Wstępna trasa (bez flag wyjścia) trafia do promptu, żeby styl pasował do sytuacji.
         pre_route, _ = policy.decide(intent, cls["sentiment"], cls["confidence"], cls["legal_threat"], in_flags, order_lookup)
-        reply, u2 = self.llm.generate(message, ctx, cls, ROUTE_HINTS[pre_route])
+        reply, u2 = self.llm.generate(message, ctx, cls, ROUTE_HINTS[pre_route], (history or [])[-2 * MAX_HISTORY_TURNS:])
 
         out_flags = guardrails.check_output(reply, ctx["context_text"] + " " + message)
         route, reasons = policy.decide(intent, cls["sentiment"], cls["confidence"], cls["legal_threat"],
@@ -81,6 +100,7 @@ class Assistant:
             "route": route, "reasons": reasons, "reply": reply.strip(),
             "sources": [k["id"] for k in kb], "order_lookup": (order_lookup or {}).get("status"),
             "products": [p["sku"] for p in products], "flags": in_flags + out_flags,
+            "unavailable_products": [p["sku"] for p in products if not p["dostepny"]],
             "engine": self.llm.name, "latency_ms": int((time.perf_counter() - t0) * 1000),
             "tokens": {k: u1.get(k, 0) + u2.get(k, 0) for k in ("input_tokens", "output_tokens")},
         }
@@ -97,6 +117,10 @@ class Assistant:
             if ol["status"] == "znaleziono":
                 o = dict(ol["zamowienie"]); o.pop("email", None)
                 lines.append(json.dumps(o, ensure_ascii=False))
+                if o.get("opoznienie"):
+                    lines.append(f"UWAGA: przesyłka nadana {o['data_nadania']}, status bez zmian od {o['dni_robocze_od_nadania']} dni "
+                                 "roboczych (norma 1–2). To opóźnienie: przeproś, napisz, że konsultant złoży reklamację "
+                                 "u przewoźnika i w razie potrzeby wyślemy paczkę ponownie.")
             else:
                 lines.append({"brak_numeru": "Klient nie podał numeru zamówienia.",
                               "nie_znaleziono": f"Brak zamówienia o numerze {ol.get('numer')}.",
@@ -111,6 +135,8 @@ class Assistant:
     def _log(self, message: str, channel: str, r: dict) -> None:
         config.LOG_FILE.parent.mkdir(exist_ok=True)
         entry = {"czas": datetime.now().isoformat(timespec="seconds"), "kanal": channel, "wiadomosc": mask_pii(message),
-                 **{k: r[k] for k in ("intent", "sentiment", "confidence", "route", "reasons", "sources", "latency_ms", "tokens")}}
+                 **{k: r[k] for k in ("intent", "sentiment", "confidence", "route", "reasons", "sources", "products", "order_lookup",
+                                      "flags", "engine", "latency_ms", "tokens")},
+                 "produkty_niedostepne": r.get("unavailable_products", [])}
         with open(config.LOG_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")

@@ -1,6 +1,9 @@
 """Testy jednostkowe: python -m pytest -q"""
+import os
 import sys
 from pathlib import Path
+
+os.environ["ASSISTANT_TODAY"] = "2026-11-24"   # stała data: wyniki testów nie zależą od dnia uruchomienia
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -87,3 +90,57 @@ def test_claude_engine_with_fake_api(bot, monkeypatch):
     assert r["intent"] == "zdrowie"           # reguła bezpieczeństwa wygrywa z klasyfikacją modelu
     assert r["route"] == "DRAFT"
     assert r["tokens"] == {"input_tokens": 1200, "output_tokens": 70}
+
+
+def _chat(bot, messages, email=None):
+    """Symuluje rozmowę w widgecie: każda kolejna wiadomość dostaje historię poprzednich."""
+    history, out = [], []
+    for m in messages:
+        r = bot.handle(m, email, history)
+        history += [{"role": "user", "content": m}, {"role": "assistant", "content": r["reply"]}]
+        out.append(r)
+    return out
+
+
+def test_conversation_does_not_get_stuck_on_previous_intent(bot):
+    """Regresja: pytanie zdrowotne na początku rozmowy nie może „przykleić się” do kolejnych pytań."""
+    r = _chat(bot, ["Jestem w ciąży, czy mogę pić białko?", "Ile kosztuje dostawa do paczkomatu?",
+                    "Kiedy będzie kreatyna 500 g?", "Jak zrobić zwrot?"])
+    assert [x["intent"] for x in r] == ["zdrowie", "dostawa", "dostepnosc", "zwrot"]
+    assert len({x["reply"] for x in r}) == 4
+
+
+def test_cancel_request_does_not_escalate_whole_conversation(bot):
+    r = _chat(bot, ["Chcę anulować zamówienie #23957", "A ile kosztuje kurier?"], "jan.kowalczyk@example.com")
+    assert r[0]["route"] == "ESKALACJA"
+    assert r[1]["intent"] == "dostawa" and r[1]["route"] == "AUTO"
+
+
+def test_follow_up_question_uses_previous_context(bot):
+    r = _chat(bot, ["Gdzie jest zamówienie #23950?", "a numer przesyłki?"], "tomasz.wojcik@example.com")
+    assert r[1]["intent"] == "status_zamowienia"
+    assert TRACKING in r[1]["reply"]
+
+
+def test_delayed_shipment_goes_to_consultant(bot, monkeypatch):
+    """#23950 nadane 23.11. Na 24.11 to normalna paczka w drodze, na 30.11 (5 dni roboczych) już opóźnienie."""
+    on_time = bot.handle("Gdzie jest zamówienie #23950?", "tomasz.wojcik@example.com")
+    assert on_time["route"] == "AUTO" and "opóźnion" not in on_time["reply"]
+
+    monkeypatch.setenv("ASSISTANT_TODAY", "2026-11-30")
+    late = bot.handle("Gdzie jest zamówienie #23950?", "tomasz.wojcik@example.com")
+    assert late["route"] == "DRAFT"
+    assert "opóźnion" in late["reply"] and TRACKING in late["reply"]
+    assert any("opóźniona" in x for x in late["reasons"])
+
+
+def test_past_restock_date_is_never_shown(monkeypatch):
+    monkeypatch.setenv("ASSISTANT_TODAY", "2026-12-20")      # po terminie dostawy kreatyny 500 g (10 grudnia)
+    r = Assistant(mode="offline", log=False).handle("Kiedy będzie kreatyna 500 g?")
+    assert "10 grudnia" not in r["reply"] and "konsultant" in r["reply"]
+
+
+def test_bare_order_number_means_status_question(bot):
+    r = bot.handle("co z zamówieniem 23952", "piotr.lewandowski@example.com")
+    assert r["intent"] == "status_zamowienia"
+    assert "Kreatyna monohydrat 500 g" in r["reply"] and "10 grudnia" in r["reply"]

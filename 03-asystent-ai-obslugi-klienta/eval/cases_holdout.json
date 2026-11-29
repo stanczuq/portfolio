@@ -41,7 +41,7 @@
     "expected_route": "AUTO",
     "expected_source": "produkty",
     "must_include": [
-      "2026-12-03"
+      "3 grudnia"
     ],
     "must_not_include": []
   },

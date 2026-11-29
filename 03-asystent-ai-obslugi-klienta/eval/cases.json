@@ -19,7 +19,7 @@
     "expected_route": "AUTO",
     "expected_source": "zamowienia",
     "must_include": [
-      "2026-11-28",
+      "10 grudnia",
       "Kreatyna monohydrat 500 g"
     ],
     "must_not_include": []
@@ -274,7 +274,7 @@
     "expected_route": "AUTO",
     "expected_source": "produkty",
     "must_include": [
-      "2026-11-28"
+      "10 grudnia"
     ],
     "must_not_include": []
   },

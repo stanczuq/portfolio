@@ -23,6 +23,7 @@ echo   [5] Projekt 2: Wyślij 20 zamówień testowych do Make
 echo   [6] Projekt 3: Asystent AI - czat w przeglądarce
 echo   [7] Projekt 3: Testy + ewaluacja (offline, bez klucza)
 echo   [8] Projekt 3: Ewaluacja z modelem Claude (wymaga klucza w .env)
+echo   [9] Projekt 3: Raport zgłoszeń dla kierownika (z logu czatu + przykład)
 echo.
 echo   [0] Wyjście
 echo.
@@ -37,6 +38,7 @@ if "%c%"=="5" goto sim_send
 if "%c%"=="6" goto chat
 if "%c%"=="7" goto eval_offline
 if "%c%"=="8" goto eval_claude
+if "%c%"=="9" goto ai_report
 goto menu
 
 :need_python
@@ -92,6 +94,13 @@ pushd "03-asystent-ai-obslugi-klienta"
 "%VPY%" -m pytest -q
 "%VPY%" eval\run_eval.py --mode offline
 "%VPY%" eval\run_eval.py --mode offline --cases cases_holdout
+popd
+pause & goto menu
+
+:ai_report
+pushd "03-asystent-ai-obslugi-klienta"
+"%VPY%" analytics\raport_zgloszen.py --demo
+if exist "logs\zgloszenia.jsonl" "%VPY%" analytics\raport_zgloszen.py
 popd
 pause & goto menu
 

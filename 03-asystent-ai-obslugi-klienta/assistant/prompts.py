@@ -35,7 +35,12 @@ Zasady (bezwzględne):
 7. Maksymalnie 120 słów. Bez nagłówków i list, chyba że wymieniasz kroki. Zakończ podpisem: „Pozdrawiamy, Zespół VitaForge”."""
 
 
-def reply_user_prompt(message: str, context: str, intent: str, route_hint: str) -> str:
-    return (f"<kontekst>\n{context}\n</kontekst>\n\n"
+def reply_user_prompt(message: str, context: str, intent: str, route_hint: str,
+                      history: list[dict] | None = None) -> str:
+    """Wcześniejsze wiadomości trafiają do promptu jako tło (też w znacznikach), ale odpowiadamy na bieżącą."""
+    past = "\n".join(f"{'Klient' if m.get('role') == 'user' else 'Asystent'}: {m.get('content', '')[:500]}"
+                     for m in (history or []))
+    past = f"<wczesniejsza_rozmowa>\n{past}\n</wczesniejsza_rozmowa>\n\n" if past else ""
+    return (f"<kontekst>\n{context}\n</kontekst>\n\n{past}"
             f"<wiadomosc_klienta>\n{message}\n</wiadomosc_klienta>\n\n"
-            f"Intencja: {intent}. {route_hint}\nNapisz odpowiedź do klienta.")
+            f"Intencja: {intent}. {route_hint}\nNapisz odpowiedź na OSTATNIĄ wiadomość klienta (nie powtarzaj wcześniejszych odpowiedzi).")

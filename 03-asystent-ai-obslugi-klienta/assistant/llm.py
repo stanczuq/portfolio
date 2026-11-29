@@ -42,7 +42,8 @@ class OfflineLLM:
     def classify(self, message: str, has_order_number: bool) -> tuple[dict, dict]:
         return rules.classify(message, has_order_number), {"input_tokens": 0, "output_tokens": 0}
 
-    def generate(self, message: str, ctx: dict, cls: dict, route_hint: str) -> tuple[str, dict]:
+    def generate(self, message: str, ctx: dict, cls: dict, route_hint: str,
+                 history: list[dict] | None = None) -> tuple[str, dict]:
         intent, parts = cls["intent"], []
         order = ctx.get("order_lookup") or {}
         name = order.get("zamowienie", {}).get("imie") if order.get("status") == "znaleziono" else None
@@ -92,6 +93,11 @@ class OfflineLLM:
             return (f"Ze względów bezpieczeństwa szczegóły zamówienia #{order['numer']} podajemy tylko w odpowiedzi na wiadomość "
                     "z adresu e-mail użytego przy zamówieniu. Napisz proszę z tego adresu, a od razu sprawdzimy status.")
         o = order["zamowienie"]
+        if o.get("opoznienie"):
+            return (f"Twoje zamówienie #{o['numer']} zostało nadane {o['data_nadania']} ({o['metoda_dostawy']}), numer przesyłki: "
+                    f"{o['numer_przesylki']}. Doręczenie trwa zwykle 1–2 dni robocze, a status nie zmienia się już od "
+                    f"{o['dni_robocze_od_nadania']} dni roboczych, więc przesyłka jest opóźniona. Konsultant złoży reklamację "
+                    "u przewoźnika i odezwie się do Ciebie w ciągu 1 dnia roboczego, a w razie potrzeby wyślemy paczkę ponownie.")
         missing = [p for p in o["pozycje"] if p["brak"]]
         return STATUS_TEMPLATES[o["status"]].format(
             **o, braki=", ".join(p["produkt"] for p in missing) or "-",
@@ -149,6 +155,8 @@ class ClaudeLLM:
             "summary": data.get("summary", ""),
         }, usage
 
-    def generate(self, message: str, ctx: dict, cls: dict, route_hint: str) -> tuple[str, dict]:
+    def generate(self, message: str, ctx: dict, cls: dict, route_hint: str,
+                 history: list[dict] | None = None) -> tuple[str, dict]:
         return self._call(prompts.REPLY_SYSTEM,
-                          prompts.reply_user_prompt(message, ctx["context_text"], cls["intent"], route_hint), self.max_tokens)
+                          prompts.reply_user_prompt(message, ctx["context_text"], cls["intent"], route_hint, history),
+                          self.max_tokens)

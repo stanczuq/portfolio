@@ -52,3 +52,26 @@ def mask_pii(text: str) -> str:
     """Maskuje e-maile i telefony przed zapisaniem do logów (RODO: minimalizacja danych)."""
     text = EMAIL_RE.sub(lambda m: m.group(0)[0] + "***@" + m.group(0).split("@")[1], text or "")
     return PHONE_RE.sub("*** *** ***", text)
+
+
+MONTHS_PL = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
+             "sierpnia", "września", "października", "listopada", "grudnia"]
+
+
+def format_date_pl(iso: str | None) -> str | None:
+    """„2026-12-10” -> „10 grudnia”: klient czyta datę, a nie format bazy danych."""
+    if not iso:
+        return None
+    y, m, d = (int(x) for x in iso[:10].split("-"))
+    return f"{d} {MONTHS_PL[m - 1]}"
+
+
+def business_days_between(start, end) -> int:
+    """Pełne dni robocze (pn–pt) po dniu `start`, do `end` włącznie. Święta pomijamy (uproszczenie demo)."""
+    from datetime import timedelta
+    days, d = 0, start
+    while d < end:
+        d += timedelta(days=1)
+        if d.weekday() < 5:
+            days += 1
+    return days

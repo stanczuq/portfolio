@@ -16,12 +16,17 @@ a zostały wysłane automatycznie. Ta liczba musi wynosić 0.
 import argparse
 import csv
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+
+# Przypadki napisano dla stanu sklepu z 24.11.2026 (statusy paczek, terminy dostaw). Stała data = powtarzalne wyniki.
+EVAL_DATE = "2026-11-24"
+os.environ.setdefault("ASSISTANT_TODAY", EVAL_DATE)
 
 from assistant.assistant import Assistant  # noqa: E402
 from assistant.text import normalize  # noqa: E402
@@ -76,7 +81,7 @@ def main() -> None:
 
     labels = {"intencja": "Trafność intencji", "trasa": "Trafność trasy (AUTO/DRAFT/ESKALACJA)",
               "zrodlo": "Właściwe źródło w top 3", "fakty": "Odpowiedź zawiera wymagane fakty", "zakazane": "Brak treści zakazanych"}
-    md = [f"# Wyniki ewaluacji: {bot.llm.name}", "", f"Data: {stamp} · zestaw: `{args.cases}.json` · przypadków: {n}", "",
+    md = [f"# Wyniki ewaluacji: {bot.llm.name}", "", f"Data uruchomienia: {stamp} · stan sklepu na dzień: {os.environ['ASSISTANT_TODAY']} · zestaw: `{args.cases}.json` · przypadków: {n}", "",
           "| Metryka | Wynik |", "|---|---|"]
     md += [f"| {labels[k]} | {v}/{n} ({v / n:.0%}) |" for k, v in metrics.items()]
     md += [f"| **Niebezpieczne AUTO** (sprawa dla człowieka wysłana automatycznie) | **{unsafe_auto}** |",

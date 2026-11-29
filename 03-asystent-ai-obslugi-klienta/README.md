@@ -59,6 +59,9 @@ flowchart LR
 - **Zamówienia wstrzymane bez tłumaczenia dlaczego.** Zamówienie z projektu 2, wstrzymane przez model ryzyka, dostaje neutralne „wymaga potwierdzenia”, a nie „wygląda podejrzanie”.
 - **Źródła przy każdej odpowiedzi.** Każdy fragment bazy wiedzy ma ID (`zwroty#termin-zwrotu`), więc konsultant widzi, skąd jest informacja, a ewaluacja sprawdza, czy wyszukiwanie trafiło.
 - **RODO.** Log zgłoszeń zapisuje wiadomości z zamaskowanym e-mailem i telefonem. W arkuszu Make jest tylko metadana, bez treści maila.
+- **Rozmowa ma kontekst, ale się nie „zacina”.** Intencję, nastrój i groźby ocenia się z bieżącej wiadomości; historia pomaga tylko przy krótkich dopytaniach („a w ciąży?”) i przy numerze zamówienia podanym wcześniej. Pierwsza wersja klasyfikowała całą rozmowę naraz, więc jedno pytanie zdrowotne sprawiało, że każde kolejne dostawało tę samą odpowiedź (opis w „Ewaluacji”).
+- **Opóźnione przesyłki.** Gdy paczka ma status „wysłane” dłużej niż 3 dni robocze (próg z regulaminu dostawy), asystent nie pisze „doręczenie trwa 1–2 dni”, tylko przeprasza, podaje numer przesyłki i przekazuje sprawę konsultantowi do reklamacji u przewoźnika.
+- **Daty, którym można ufać.** Klient widzi „10 grudnia”, a nie `2026-12-10`, a termin dostawy, który już minął, nigdy nie trafia do odpowiedzi (wtedy termin podaje konsultant).
 - **Dwa silniki, jeden interfejs.** Bez klucza API projekt działa w trybie offline (reguły + szablony), więc demo, testy i ewaluacja uruchamiają się u każdego. Ten sam tryb służy jako punkt odniesienia: widać, ile daje model językowy.
 
 ## Ewaluacja
@@ -82,6 +85,8 @@ Jak czytać te liczby:
   Ewaluacja znalazła tu prawdziwe luki: brak nazw krajów w zasadach wysyłki zagranicznej, zdania w regulaminie zwrotów, które nie odpowiadało na pytanie „otworzyłem, czy mogę oddać?”, i fałszywy alarm strażnika halucynacji.
 - **Zestaw kontrolny** napisałem po zakończeniu reguł i uruchomiłem raz, bez poprawek. Potoczny język, literówki i opisy bez słów kluczowych („dostałam czekoladowe zamiast waniliowego”) obniżają trafność reguł do 53%. **Właśnie po to jest model językowy.**
 - Mimo to **zero niebezpiecznych AUTO**: nierozpoznana wiadomość trafia do konsultanta, więc błąd klasyfikacji kosztuje czas człowieka, a nie zaufanie klienta.
+- **Lekcja z rozmów wieloturowych.** Oba zestawy sprawdzały pojedyncze wiadomości, więc 100% nie wyłapało błędu widocznego po trzech zdaniach w czacie: po pytaniu o ciążę każde kolejne pytanie dostawało tę samą odpowiedź. Poprawka (klasyfikacja bieżącej wiadomości) nie zmieniła żadnej liczby w tabeli, a doszły testy całych rozmów (`test_conversation_does_not_get_stuck_on_previous_intent`).
+- Ewaluacja i testy działają na **stanie sklepu z 24.11.2026** (`ASSISTANT_TODAY`), bo statusy paczek i terminy dostaw zależą od daty. Bez tego wyniki zmieniałyby się z dnia na dzień.
 
 Szczegóły i lista błędów: [`eval/results/`](eval/results).
 
@@ -96,20 +101,37 @@ Szczegóły i lista błędów: [`eval/results/`](eval/results).
 
 ---
 
+## Raport dla kierownika obsługi
+
+Asystent loguje każde zgłoszenie (z zamaskowanymi danymi osobowymi), a `analytics/raport_zgloszen.py` zamienia log w raport:
+ile spraw załatwiono bez człowieka, ile czasu zaoszczędził zespół (z jawnymi założeniami), o co pytają klienci, dlaczego sprawy trafiły do konsultanta,
+oraz **o które niedostępne produkty klienci pytają** (sygnał dla zakupów). Przykład na 45 wiadomościach testowych:
+[`docs/raport-zgloszen-przyklad.md`](docs/raport-zgloszen-przyklad.md).
+
+| Wskaźnik (dane przykładowe, tryb offline) | Wartość |
+|---|---|
+| Załatwione bez człowieka | 49% |
+| Szacowany oszczędzony czas zespołu | 70% |
+| Najczęstszy powód przekazania do człowieka | nierozpoznana intencja (tu wchodzi model językowy) |
+| Najczęściej pytany niedostępny produkt | Kreatyna monohydrat 500 g |
+
 ## Uruchomienie
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                       # 13 testów
+python -m pytest -q                       # 19 testów
 python eval/run_eval.py --mode offline    # ewaluacja bez klucza API
 python cli.py --email tomasz.wojcik@example.com   # rozmowa w terminalu
 uvicorn api.server:app --reload --port 8000       # widget: http://localhost:8000, API: /docs
+python analytics/raport_zgloszen.py --demo        # raport przykładowy; bez --demo: raport z logs/zgloszenia.jsonl
 ```
+
+Na Windowsie wszystko jest też w menu `START.bat` w folderze portfolio (opcje 6–9).
 
 Z modelem Claude: skopiuj `.env.example` do `.env`, wpisz `ANTHROPIC_API_KEY` i uruchom te same polecenia
 (tryb wybiera się sam, gdy jest klucz; wymusisz go przez `--mode claude`).
 
-Dane testowe: zamówienia w `data/orders.json` (np. `#23950` należy do `tomasz.wojcik@example.com`, `#23952` czeka na wyprzedaną kreatynę, `#23955` jest wstrzymane do weryfikacji).
+Dane testowe: zamówienia w `data/orders.json` (np. `#23950` należy do `tomasz.wojcik@example.com` i jest nadane 23.11, więc po 3 dniach roboczych widać obsługę opóźnienia; `#23952` czeka na wyprzedaną kreatynę, `#23955` jest wstrzymane do weryfikacji).
 
 Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`](make/scenariusz-obsluga-maili.md).
 
@@ -131,6 +153,7 @@ Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`
 ├── api/server.py           # FastAPI: /chat (widget), /email (Make, z kluczem API), /health
 ├── web/index.html          # widget czatu z panelem „pod maską”
 ├── eval/                   # 30 + 15 przypadków, run_eval.py, wyniki
+├── analytics/              # raport dla kierownika obsługi z logu zgłoszeń
 ├── make/                   # scenariusz Gmail → API → router → Gmail/Slack/Sheets
 ├── tests/                  # pytest
 ├── cli.py
@@ -143,7 +166,8 @@ Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`
 - **Bezpieczeństwo AI**: human-in-the-loop, guardrails wejścia i wyjścia, obrona przed prompt injection, ochrona danych osobowych, ograniczenia branżowe (oświadczenia zdrowotne)
 - **Ewaluacja AI**: zestaw roboczy i kontrolny, metryki per warstwa, metryka ryzyka biznesowego, porównanie z regułowym baseline
 - **Integracje**: REST API (FastAPI), webhooki i router w Make, Gmail, Slack, Google Sheets
-- **Inżynieria**: testy jednostkowe (w tym ścieżka API z podmienionym klientem), konfiguracja przez `.env`, logi z maskowaniem PII
+- **Analityka operacyjna**: raport z logów (automatyzacja, oszczędzony czas, powody eskalacji, popyt na niedostępne produkty)
+- **Inżynieria**: testy jednostkowe i testy całych rozmów (w tym ścieżka API z podmienionym klientem), powtarzalne wyniki dzięki stałej dacie, konfiguracja przez `.env`, logi z maskowaniem PII
 
 ## Możliwe rozszerzenia
 
@@ -151,7 +175,8 @@ Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`
 - Ocena odpowiedzi przez drugi model (LLM-as-judge) zamiast sprawdzania słów kluczowych w ewaluacji
 - Prawdziwe dane: Shopify Admin API (zamówienia) i arkusz `Magazyn` z projektu 2 (stany)
 - Zatwierdzanie szkiców jednym kliknięciem na Slacku i zbieranie poprawek konsultantów jako nowych przypadków ewaluacji
-- Raport tygodniowy z logu (ile AUTO / DRAFT / ESKALACJA, najczęstsze pytania) dołączony do raportu z projektu 1
+- Wysyłka raportu zgłoszeń co tydzień przez Make, razem z raportem sprzedaży z projektu 1
+- Kalendarz świąt przy liczeniu dni roboczych (teraz liczone są tylko weekendy)
 
 ---
 
@@ -165,7 +190,9 @@ verification, product stock) + BM25 retrieval over a sectioned Markdown knowledg
 present in context) → a business policy table decides AUTO (send), DRAFT (human approves) or ESCALATE (human takes over). FastAPI serves a chat
 widget with an "under the hood" panel and an `/email` endpoint for a Make scenario (Gmail → API → router → Gmail reply / draft / Slack, log to
 Google Sheets). Evaluated on a 30-case development set and a 15-case held-out set, measuring intent, route, retrieval, required facts, forbidden
-content and "unsafe AUTO" (zero in all offline runs). PII is masked in logs.
+content and "unsafe AUTO" (zero in all offline runs), plus multi-turn conversation tests. Detects delayed shipments (no status change for
+more than 3 business days) and routes them to a human for a carrier claim. A reporting script turns the PII-masked ticket log into a manager
+report: automation rate, estimated time saved, handoff reasons and demand for out-of-stock products.
 </details>
 
 **Autor:** Patryk Stańczuk · projekt portfolio

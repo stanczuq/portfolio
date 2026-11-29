@@ -7,6 +7,7 @@
     "status": "w realizacji",
     "metoda_dostawy": "inpost_locker",
     "numer_przesylki": null,
+    "data_nadania": null,
     "pozycje": [
       {
         "sku": "CAF-200",
@@ -28,6 +29,7 @@
     "status": "wysłane",
     "metoda_dostawy": "inpost_locker",
     "numer_przesylki": "520000013395100024567012",
+    "data_nadania": "2026-11-23",
     "pozycje": [
       {
         "sku": "WHY-2K",
@@ -49,6 +51,7 @@
     "status": "doręczone",
     "metoda_dostawy": "inpost_courier",
     "numer_przesylki": "520000013395100024561188",
+    "data_nadania": "2026-11-20",
     "pozycje": [
       {
         "sku": "ISO-700",
@@ -70,6 +73,7 @@
     "status": "oczekuje na towar",
     "metoda_dostawy": "inpost_locker",
     "numer_przesylki": null,
+    "data_nadania": null,
     "pozycje": [
       {
         "sku": "KRE-500",
@@ -91,6 +95,7 @@
     "status": "wymaga potwierdzenia",
     "metoda_dostawy": "dpd_cod",
     "numer_przesylki": null,
+    "data_nadania": null,
     "pozycje": [
       {
         "sku": "CIT-300",
@@ -112,6 +117,7 @@
     "status": "doręczone",
     "metoda_dostawy": "inpost_locker",
     "numer_przesylki": "520000013395100024550931",
+    "data_nadania": "2026-11-18",
     "pozycje": [
       {
         "sku": "VIT-D3K2",
@@ -122,7 +128,7 @@
         "ilosc": 2
       }
     ],
-    "wartosc": 136.0,
+    "wartosc": 148.99,
     "faktura": "FV/2026/11/0391"
   },
   {
@@ -133,6 +139,7 @@
     "status": "przyjęte",
     "metoda_dostawy": "inpost_courier",
     "numer_przesylki": null,
+    "data_nadania": null,
     "pozycje": [
       {
         "sku": "BELT",
@@ -154,6 +161,7 @@
     "status": "wysłane",
     "metoda_dostawy": "dpd_cod",
     "numer_przesylki": "DPD0000478812345",
+    "data_nadania": "2026-11-23",
     "pozycje": [
       {
         "sku": "VEG-750",

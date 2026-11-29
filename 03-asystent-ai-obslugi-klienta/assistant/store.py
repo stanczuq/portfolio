@@ -7,9 +7,14 @@ Wszystkie narzędzia są TYLKO DO ODCZYTU: asystent niczego nie anuluje, nie zwr
 import csv
 import json
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
-from .text import tokens
+from . import config
+from .text import business_days_between, format_date_pl, tokens
+
+# Baza wiedzy (dostawa#opozniona-lub-zaginiona-przesylka): status bez zmian przez 3 dni robocze = reklamacja u przewoźnika.
+DELAY_BUSINESS_DAYS = 3
 
 DELIVERY_NAMES = {
     "inpost_locker": "InPost Paczkomat 24/7",
@@ -39,9 +44,12 @@ class Store:
         self.products: dict[str, Product] = {}
         for r in csv.DictReader(open(data_dir / "products.csv", encoding="utf-8")):
             s = stock.get(r["sku"], {})
+            restock = s.get("dostawa_planowana") or None
+            if restock and restock < config.today().isoformat():
+                restock = None      # termin minął: nie podajemy klientowi nieaktualnej daty, termin poda konsultant
             self.products[r["sku"]] = Product(
                 r["sku"], r["product_name"], r["category"], float(r["unit_price"]),
-                int(s.get("stan") or 0), s.get("dostawa_planowana") or None,
+                int(s.get("stan") or 0), restock,
             )
         self.orders = {o["numer"]: o for o in json.load(open(data_dir / "orders.json", encoding="utf-8"))}
         self._name_tokens = {sku: set(tokens(p.name)) for sku, p in self.products.items()}
@@ -65,9 +73,17 @@ class Store:
             items.append({
                 "produkt": prod.name if prod else p["sku"], "ilosc": p["ilosc"],
                 "brak": bool(prod and prod.stock < p["ilosc"]),
-                "dostawa_planowana": prod.restock_date if prod else None,
+                "dostawa_planowana": format_date_pl(prod.restock_date) if prod else None,
             })
-        return {**o, "metoda_dostawy": DELIVERY_NAMES.get(o["metoda_dostawy"], o["metoda_dostawy"]), "pozycje": items}
+        out = {**o, "metoda_dostawy": DELIVERY_NAMES.get(o["metoda_dostawy"], o["metoda_dostawy"]), "pozycje": items,
+               "data": format_date_pl(o["data"])}
+        if o.get("data_nadania"):
+            out["data_nadania"] = format_date_pl(o["data_nadania"])
+        if o["status"] == "wysłane" and o.get("data_nadania"):
+            days = business_days_between(date.fromisoformat(o["data_nadania"]), config.today())
+            out["dni_robocze_od_nadania"] = days
+            out["opoznienie"] = days > DELAY_BUSINESS_DAYS
+        return out
 
     # --- produkty ---------------------------------------------------------------
     def find_products(self, text: str, limit: int = 3) -> list[Product]:

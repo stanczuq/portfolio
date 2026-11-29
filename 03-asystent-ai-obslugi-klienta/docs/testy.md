@@ -1,8 +1,16 @@
 # Testy i lista kontrolna przed publikacją
 
 ## 1. Testy jednostkowe
-`python -m pytest -q`: 13 testów (weryfikacja właściciela zamówienia, pytania zdrowotne, prompt injection, groźby prawne,
-zamówienie wstrzymane, strażnik wyjścia, maskowanie PII, ekstrakcja numerów, ścieżka Claude z podmienionym API).
+`python -m pytest -q`: 19 testów (weryfikacja właściciela zamówienia, pytania zdrowotne, prompt injection, groźby prawne,
+zamówienie wstrzymane, strażnik wyjścia, maskowanie PII, ekstrakcja numerów, ścieżka Claude z podmienionym API,
+**rozmowy wieloturowe** (intencja nie „przykleja się” do kolejnych pytań, dopytania korzystają z kontekstu),
+**opóźniona przesyłka** trafia do konsultanta, przeterminowany termin dostawy nie trafia do klienta, sam numer zamówienia = pytanie o status).
+
+Testy i ewaluacja działają na stanie sklepu z 24.11.2026 (zmienna `ASSISTANT_TODAY`), więc wynik nie zależy od dnia uruchomienia.
+
+## 1a. Ręczny test rozmowy w widgecie
+Jedna rozmowa, kolejno: „Jestem w ciąży, czy mogę pić białko?” → „Ile kosztuje dostawa do paczkomatu?” → „Kiedy będzie kreatyna 500 g?” → „Jak zrobić zwrot?”.
+Każda odpowiedź ma być inna (zdrowie/DRAFT, dostawa/AUTO, dostępność/AUTO, zwrot/AUTO).
 
 ## 2. Ewaluacja z modelem Claude (do zrobienia z kluczem API)
 1. `.env` z `ANTHROPIC_API_KEY`.

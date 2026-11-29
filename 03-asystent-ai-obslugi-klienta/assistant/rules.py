@@ -58,6 +58,11 @@ def classify(message: str, has_order_number: bool = False) -> dict:
     ranked = sorted(scores.items(), key=lambda x: -x[1])
     if intent is None:
         intent = ranked[0][0] if ranked[0][1] > 0 else "inne"
+    if intent == "inne" and has_order_number:
+        # Klient podał numer zamówienia i nic więcej nie pasuje („co z 23952?”): najpewniej pyta o status.
+        # Dane i tak pokażemy tylko po weryfikacji e-maila, a niska pewność trafia do polityki.
+        scores["status_zamowienia"] = 1
+        intent = "status_zamowienia"
     top = scores.get(intent, 0)
     second = max((s for i, s in scores.items() if i != intent), default=0)
     confidence = 0.3 if intent == "inne" else (0.9 if top - second >= 2 else 0.75 if top > second else 0.6)
