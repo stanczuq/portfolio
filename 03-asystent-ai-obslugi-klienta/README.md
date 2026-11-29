@@ -2,7 +2,7 @@
 
 **Odpowiada na pytania klientów sklepu na podstawie regulaminu, danych zamówień i stanów magazynu. Sam decyduje, co może wysłać od razu, a co musi zobaczyć człowiek.**
 
-Python · Claude API (Anthropic) · RAG (BM25) · FastAPI · Make (Gmail, Slack, Google Sheets) · pytest
+Python · RAG (BM25) · FastAPI · Make (Gmail, Slack, Google Sheets) · pytest · gotowy silnik Claude API (Anthropic)
 
 ![Widget czatu z panelem „pod maską”](docs/screenshots/01-status-zamowienia.png)
 
@@ -108,7 +108,7 @@ Szczegóły i lista błędów: [`eval/results/`](eval/results).
 
 ---
 
-## Z bota offline do agenta AI: jak i o ile lepiej
+## Z bota regułowego do modelu Claude: jak i o ile lepiej
 
 Wersja w portfolio działa **offline** (reguły i szablony), więc nie wymaga klucza, nic nie kosztuje i działa w przeglądarce każdego odwiedzającego.
 Silnik oparty na modelu **Claude** jest już napisany (`assistant/llm.py`, klasa `ClaudeLLM`) i przetestowany z podmienionym API. Włącza się go bez zmian w kodzie:
@@ -163,7 +163,7 @@ Na Windowsie wszystko jest też w menu `START.bat` w folderze portfolio (opcje 6
 Z modelem Claude: skopiuj `.env.example` do `.env`, wpisz `ANTHROPIC_API_KEY` i uruchom te same polecenia
 (tryb wybiera się sam, gdy jest klucz; wymusisz go przez `--mode claude`).
 
-Dane testowe: zamówienia w `data/orders.json` (np. `#23950` należy do `tomasz.wojcik@example.com` i jest nadane 23.11, więc po 3 dniach roboczych widać obsługę opóźnienia; `#23952` czeka na wyprzedaną kreatynę, `#23955` jest wstrzymane do weryfikacji).
+Dane testowe: zamówienia w `data/orders.json` (np. `#23950` należy do `tomasz.wojcik@example.com` i jest nadane 23.11; demo w przeglądarce działa na stanie sklepu z 27.11, więc po ponad 3 dniach roboczych widać obsługę opóźnienia; `#23952` czeka na wyprzedaną kreatynę, `#23955` jest wstrzymane do weryfikacji).
 
 Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`](make/scenariusz-obsluga-maili.md).
 
@@ -189,7 +189,7 @@ Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`
 ├── make/                   # scenariusz Gmail → API → router → Gmail/Slack/Sheets
 ├── tests/                  # pytest
 ├── cli.py
-└── docs/                   # architektura, opis do CV, zrzuty ekranu
+└── docs/                   # opis do CV, testy, przykładowy raport zgłoszeń, zrzuty ekranu
 ```
 
 ## Kompetencje
