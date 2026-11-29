@@ -85,6 +85,7 @@ pause & goto menu
 pushd "03-asystent-ai-obslugi-klienta"
 echo Asystent startuje na http://localhost:8000  (zamknij to okno, żeby go wyłączyć)
 start "" "http://localhost:8000"
+set "ASSISTANT_TODAY=2026-11-27"
 "%VPY%" -m uvicorn api.server:app --port 8000
 popd
 pause & goto menu
