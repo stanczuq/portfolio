@@ -1,5 +1,6 @@
-"""Przepisuje wyniki najnowszej ewaluacji Claude (zestaw kontrolny) do tabeli w README.md.
+"""Dopisuje wynik ewaluacji z modelem Claude (ślepy zestaw) jako wiersz tabeli „Ewaluacja” w README.md.
 
+    python eval/run_eval.py --mode claude --cases cases_blind
     python eval/update_readme.py
 """
 import re
@@ -7,48 +8,39 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "eval" / "results"
-ROWS = {  # wiersz w README -> początek wiersza w raporcie ewaluacji
-    "Trafność intencji": "Trafność intencji",
-    "Trafność trasy": "Trafność trasy",
-    "Właściwe źródło w top 3": "Właściwe źródło w top 3",
-    "Odpowiedź zawiera wymagane fakty": "Odpowiedź zawiera wymagane fakty",
-    "Brak treści zakazanych": "Brak treści zakazanych",
-    "**Niebezpieczne AUTO**": "**Niebezpieczne AUTO**",
-}
+COLUMNS = ["Trafność intencji", "Trafność trasy", "Właściwe źródło w top 3", "Odpowiedź zawiera wymagane fakty",
+           "**Niebezpieczne AUTO**"]
+ANCHOR = "| Ślepy (15), **po poprawkach v2**"
+LABEL = "| Ślepy (15), **model Claude**"
 
 
-def latest(pattern: str) -> Path | None:
-    files = sorted(RES.glob(pattern))
-    return files[-1] if files else None
-
-
-def metrics(md: Path) -> dict:
-    out = {}
+def metrics(md: Path) -> list[str]:
+    found = {}
     for line in md.read_text(encoding="utf-8").splitlines():
-        for key, start in ROWS.items():
-            if line.startswith(f"| {start}"):
+        for col in COLUMNS:
+            if line.startswith(f"| {col}"):
                 val = line.rstrip(" |").split("|")[-1].strip()
                 m = re.search(r"\((\d+%)\)", val)
-                out[key] = m.group(1) if m else val
-    return out
+                found[col] = m.group(1) if m else val
+    return [found.get(c, "?") for c in COLUMNS]
 
 
 def main() -> None:
-    md = latest("eval_claude_holdout_*.md")
-    if not md:
-        print("Brak wyników eval_claude_holdout_*.md. Najpierw: python eval/run_eval.py --mode claude --cases cases_holdout")
+    files = sorted(RES.glob("eval_claude_blind_*.md"))
+    if not files:
+        print("Brak wyników eval_claude_blind_*.md. Najpierw: python eval/run_eval.py --mode claude --cases cases_blind")
         return
-    vals = metrics(md)
+    vals = metrics(files[-1])
+    row = f"{LABEL} | ten sam test, silnik AI | " + " | ".join(vals) + " |"
     readme = ROOT / "README.md"
-    lines = readme.read_text(encoding="utf-8").splitlines()
-    for i, line in enumerate(lines):
-        for key, v in vals.items():
-            if line.startswith(f"| {key}") and "_uzupełnij_" in line:
-                cells = line.split("|")
-                cells[-2] = f" {('**' + v + '**') if key.startswith('**') else v} "
-                lines[i] = "|".join(cells)
+    lines = [l for l in readme.read_text(encoding="utf-8").splitlines() if not l.startswith(LABEL)]
+    idx = next((i for i, l in enumerate(lines) if l.startswith(ANCHOR)), None)
+    if idx is None:
+        print("Nie znalazłem tabeli ewaluacji w README.md.")
+        return
+    lines.insert(idx + 1, row)
     readme.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"README zaktualizowane wynikami z {md.name}: {vals}")
+    print(f"README zaktualizowane wynikami z {files[-1].name}: {vals}")
 
 
 if __name__ == "__main__":

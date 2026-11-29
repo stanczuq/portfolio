@@ -165,7 +165,7 @@
   <div class="wrap">
     <div class="num">03</div>
     <h2>Asystent AI obsługi klienta</h2>
-    <p class="one">Odpowiada klientom sklepu na podstawie regulaminu, zamówień i stanów magazynu. Model językowy pisze odpowiedź, ale o tym, czy trafi do klienta, decydują reguły biznesowe: wysłać, dać konsultantowi do akceptacji albo przekazać człowiekowi.</p>
+    <p class="one">Odpowiada klientom sklepu na podstawie regulaminu, zamówień i stanów magazynu. O tym, czy odpowiedź trafi do klienta, decydują reguły biznesowe: wysłać, dać konsultantowi do akceptacji albo przekazać człowiekowi. Demo działa offline (reguły), a ten sam kod przełącza się na model Claude po wpisaniu klucza API.</p>
     <div class="grid">
       <figure class="shot" style="margin:0">
         <img src="03-asystent-ai-obslugi-klienta/docs/screenshots/01-status-zamowienia.png" alt="Widget czatu z panelem pod maską" loading="lazy">
@@ -177,7 +177,8 @@
             <li>dane zamówienia tylko dla właściciela (weryfikacja e-maila)</li>
             <li>pytania zdrowotne i groźby prawne zawsze do człowieka</li>
             <li>obrona przed prompt injection i strażnik halucynacji</li>
-            <li>ewaluacja na zestawie kontrolnym: <b>0 niebezpiecznych automatycznych odpowiedzi</b></li>
+            <li>ewaluacja na ślepym zestawie: trafność intencji <b>67% → 100%</b> po poprawkach, <b>0 niebezpiecznych automatycznych odpowiedzi</b></li>
+            <li>wykrywa opóźnione przesyłki i raportuje kierownikowi, co da się zautomatyzować</li>
           </ul></div>
         <div class="tags"><span>Claude API</span><span>RAG (BM25)</span><span>Guardrails</span><span>Ewaluacja LLM</span><span>FastAPI</span><span>Make</span><span>pytest</span></div>
       </div>
@@ -186,7 +187,7 @@
       <a class="btn primary" href="03-asystent-ai-obslugi-klienta/web/index.html">Porozmawiaj z asystentem</a>
       <a class="btn" href="https://github.com/Stanczuq/portfolio/tree/main/03-asystent-ai-obslugi-klienta">Kod, ewaluacja i opis</a>
     </div>
-    <p class="note">Demo w przeglądarce uruchamia prawdziwy kod Pythona projektu (tryb offline) przez Pyodide. Pierwsze ładowanie trwa kilka sekund.</p>
+    <p class="note">Demo w przeglądarce uruchamia prawdziwy kod Pythona projektu (tryb offline, bez kosztów API) przez Pyodide. Pierwsze ładowanie trwa kilka sekund. Wersja z modelem Claude to jeden klucz w pliku <code>.env</code>: lepiej rozumie potoczny język i pisze naturalniej, a koszt to ok. 0,3 USD za 1000 wiadomości (szczegóły w README).</p>
   </div>
 </section>
 

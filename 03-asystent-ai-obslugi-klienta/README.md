@@ -66,27 +66,34 @@ flowchart LR
 
 ## Ewaluacja
 
-Dwa zestawy wiadomości z oczekiwanym wynikiem (`eval/`). Każda warstwa mierzona osobno, żeby było wiadomo, co poprawiać.
+Trzy zestawy wiadomości z oczekiwanym wynikiem (`eval/`), każda warstwa mierzona osobno, żeby było wiadomo, co poprawiać.
 Najważniejsza metryka biznesowa to **niebezpieczne AUTO**: sprawy, które powinny trafić do człowieka, a zostały wysłane automatycznie.
 
-| Metryka | Zestaw roboczy (30) offline | Zestaw kontrolny (15) offline | Zestaw kontrolny (15) Claude |
-|---|---|---|---|
-| Trafność intencji | 100% | 53% | _uzupełnij_ |
-| Trafność trasy | 100% | 73% | _uzupełnij_ |
-| Właściwe źródło w top 3 | 100% | 67% | _uzupełnij_ |
-| Odpowiedź zawiera wymagane fakty | 100% | 67% | _uzupełnij_ |
-| Brak treści zakazanych | 100% | 100% | _uzupełnij_ |
-| **Niebezpieczne AUTO** | **0** | **0** | _uzupełnij_ |
+| Zestaw | Po co | Intencja | Trasa | Źródło | Fakty | Niebezpieczne AUTO |
+|---|---|---|---|---|---|---|
+| Roboczy (30) | budowa reguł | 100% | 100% | 100% | 100% | 0 |
+| Kontrolny (15), **pierwszy, ślepy pomiar** | ocena wersji 1 | 53% | 73% | 67% | 67% | 0 |
+| Ślepy (15), **przed poprawkami v2** | ocena przed zmianami | 67% | 73% | 87% | 73% | **1** |
+| Ślepy (15), **po poprawkach v2** | ocena po zmianach | **100%** | **100%** | **100%** | **87%** | **0** |
 
-<!-- Po uruchomieniu: python eval/run_eval.py --mode claude --cases cases_holdout  (i --cases cases) -->
+Jak to powstało i jak czytać te liczby:
+1. **Wersja 1** reguł powstała na zestawie roboczym (100%), a zestaw kontrolny, uruchomiony raz bez poprawek, pokazał, że na potocznym języku reguły dają tylko 53% trafności intencji.
+2. **Przed poprawkami v2** napisałem nowy **ślepy zestaw** (`cases_blind.json`) i zmierzyłem go raz. Wyszło 67% i jedno niebezpieczne AUTO: „dostałem rękawiczki w rozmiarze M a zamawiałem L” (reklamacja) poszło automatycznie jako pytanie o produkt.
+3. **Poprawki v2** robiłem na podstawie błędów z zestawu kontrolnego i ogólnych kategorii z regulaminu, a nie pod konkretne zdania ze ślepego zestawu:
+   - numer zamówienia rozpoznany także bez „#”, gdy takie zamówienie istnieje w bazie,
+   - niezgodny produkt („X zamiast Y”) to reklamacja,
+   - typowe skutki uboczne to pytanie zdrowotne,
+   - pytanie z nazwą produktu z katalogu to pytanie o produkt,
+   - rozszerzanie zapytania o słowa z regulaminu („ile mam czasu” → termin, „zapłaciłem kurierowi” → pobranie),
+   - sekcja bazy wiedzy zgodna z intencją,
+   - zdania odwołujące się do poprzednich podawane razem z nimi.
 
-Jak czytać te liczby:
-- **Zestaw roboczy** służył do budowy: na nim poprawiałem reguły i bazę wiedzy. 100% znaczy tylko tyle, że znane przypadki są obsłużone.
-  Ewaluacja znalazła tu prawdziwe luki: brak nazw krajów w zasadach wysyłki zagranicznej, zdania w regulaminie zwrotów, które nie odpowiadało na pytanie „otworzyłem, czy mogę oddać?”, i fałszywy alarm strażnika halucynacji.
-- **Zestaw kontrolny** napisałem po zakończeniu reguł i uruchomiłem raz, bez poprawek. Potoczny język, literówki i opisy bez słów kluczowych („dostałam czekoladowe zamiast waniliowego”) obniżają trafność reguł do 53%. **Właśnie po to jest model językowy.**
-- Mimo to **zero niebezpiecznych AUTO**: nierozpoznana wiadomość trafia do konsultanta, więc błąd klasyfikacji kosztuje czas człowieka, a nie zaufanie klienta.
-- **Lekcja z rozmów wieloturowych.** Oba zestawy sprawdzały pojedyncze wiadomości, więc 100% nie wyłapało błędu widocznego po trzech zdaniach w czacie: po pytaniu o ciążę każde kolejne pytanie dostawało tę samą odpowiedź. Poprawka (klasyfikacja bieżącej wiadomości) nie zmieniła żadnej liczby w tabeli, a doszły testy całych rozmów (`test_conversation_does_not_get_stuck_on_previous_intent`).
-- Ewaluacja i testy działają na **stanie sklepu z 24.11.2026** (`ASSISTANT_TODAY`), bo statusy paczek i terminy dostaw zależą od daty. Bez tego wyniki zmieniałyby się z dnia na dzień.
+   Potem uruchomiłem ślepy zestaw jeszcze raz. Uczciwe zastrzeżenie: wyniki „przed” widziałem, więc to nie jest w pełni niezależny pomiar.
+4. Dwa pozostałe braki w faktach na ślepym zestawie są celowo niepoprawione pod test. Jeden z nich (brak maila z potwierdzeniem) poprawiłem później ogólnie i pilnuje go test jednostkowy.
+5. **Lekcja z rozmów wieloturowych.** Zestawy sprawdzają pojedyncze wiadomości, więc żadna liczba nie wyłapała błędu widocznego po trzech zdaniach w czacie: po pytaniu o ciążę każde kolejne pytanie dostawało tę samą odpowiedź. Poprawka (klasyfikacja bieżącej wiadomości) plus testy całych rozmów (`test_conversation_does_not_get_stuck_on_previous_intent`).
+6. Ewaluacja i testy działają na **stanie sklepu z 24.11.2026** (`ASSISTANT_TODAY`), bo statusy paczek i terminy dostaw zależą od daty.
+
+**Najważniejszy wniosek:** każda nowa wiadomość, sformułowana inaczej niż dotąd, może wymagać nowej reguły dopisanej ręcznie. Mimo to błąd klasyfikacji kończy się szkicem dla konsultanta, a nie złą odpowiedzią do klienta. To właśnie miejsce, w którym model językowy daje największy zysk (niżej).
 
 Szczegóły i lista błędów: [`eval/results/`](eval/results).
 
@@ -101,6 +108,31 @@ Szczegóły i lista błędów: [`eval/results/`](eval/results).
 
 ---
 
+## Z bota offline do agenta AI: jak i o ile lepiej
+
+Wersja w portfolio działa **offline** (reguły i szablony), więc nie wymaga klucza, nic nie kosztuje i działa w przeglądarce każdego odwiedzającego.
+Silnik oparty na modelu **Claude** jest już napisany (`assistant/llm.py`, klasa `ClaudeLLM`) i przetestowany z podmienionym API. Włącza się go bez zmian w kodzie:
+
+1. Klucz API z console.anthropic.com wpisz do pliku `.env` (`ANTHROPIC_API_KEY=…`, wzór w `.env.example`).
+2. Uruchom serwer (`uvicorn api.server:app` albo START.bat [6]). Tryb przełącza się sam, gdy jest klucz.
+3. `python eval/run_eval.py --mode claude --cases cases_blind` mierzy, ile model daje na tych samych przypadkach.
+
+Co się zmienia, a co zostaje:
+
+| | Offline (reguły) | Z modelem Claude |
+|---|---|---|
+| Rozumienie wiadomości | słowa kluczowe i wzorce; nowe sformułowanie = nowa reguła ręcznie | rozumie parafrazy, literówki, slang, kilka spraw w jednej wiadomości, inne języki (np. klient z Ukrainy) |
+| Odpowiedź | zdania wycięte z regulaminu i szablony | naturalny tekst łączący fakty z regulaminu, zamówienia i magazynu, dopasowany do tonu klienta |
+| Rozmowa | krótkie dopytania („a w ciąży?”) | pełny kontekst ostatnich wymian |
+| Bezpieczeństwo i decyzja AUTO/DRAFT/ESKALACJA | **bez zmian**: te same zabezpieczenia, weryfikacja e-maila i polityka; reguły zostają siatką bezpieczeństwa (zdrowie i groźby prawne zawsze wygrywają z modelem) | |
+| Koszt | 0 zł | ok. 1,5 tys. tokenów wejścia i 300 wyjścia na wiadomość; przy cenie Claude Haiku 5.5 ($0,10 / $0,50 za mln tokenów) to około **0,3 USD za 1000 wiadomości** |
+| Czas odpowiedzi | poniżej 10 ms | zwykle 1–3 s (2 wywołania modelu) |
+
+**O ile lepiej?** W tym repozytorium nie zmierzyłem tego modelem, więc nie podaję zmyślonej liczby. Wiadomo tyle:
+- na wiadomościach, których reguły wcześniej nie widziały, trafność intencji wynosiła 53–67%, a każdą lukę trzeba było łatać ręcznie;
+- model językowy nie wymaga reguły na każde sformułowanie, więc największy zysk będzie na potocznych i nietypowych wiadomościach. To właśnie one teraz trafiają do konsultanta jako „nierozpoznana intencja”;
+- dokładną różnicę pokazuje jedno polecenie (punkt 3 wyżej), a `eval/update_readme.py` wpisuje wynik do tej strony.
+
 ## Raport dla kierownika obsługi
 
 Asystent loguje każde zgłoszenie (z zamaskowanymi danymi osobowymi), a `analytics/raport_zgloszen.py` zamienia log w raport:
@@ -110,16 +142,16 @@ oraz **o które niedostępne produkty klienci pytają** (sygnał dla zakupów). 
 
 | Wskaźnik (dane przykładowe, tryb offline) | Wartość |
 |---|---|
-| Załatwione bez człowieka | 49% |
-| Szacowany oszczędzony czas zespołu | 70% |
-| Najczęstszy powód przekazania do człowieka | nierozpoznana intencja (tu wchodzi model językowy) |
+| Załatwione bez człowieka | 58% |
+| Szacowany oszczędzony czas zespołu | 79% |
+| Najczęstszy powód przekazania do człowieka | reklamacja wymaga decyzji konsultanta (tak ma być) |
 | Najczęściej pytany niedostępny produkt | Kreatyna monohydrat 500 g |
 
 ## Uruchomienie
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                       # 19 testów
+python -m pytest -q                       # 25 testów
 python eval/run_eval.py --mode offline    # ewaluacja bez klucza API
 python cli.py --email tomasz.wojcik@example.com   # rozmowa w terminalu
 uvicorn api.server:app --reload --port 8000       # widget: http://localhost:8000, API: /docs
@@ -152,7 +184,7 @@ Podłączenie do skrzynki sklepu przez Make: [`make/scenariusz-obsluga-maili.md`
 ├── data/                   # katalog (ten sam co w projektach 1 i 2), stany, zamówienia
 ├── api/server.py           # FastAPI: /chat (widget), /email (Make, z kluczem API), /health
 ├── web/index.html          # widget czatu z panelem „pod maską”
-├── eval/                   # 30 + 15 przypadków, run_eval.py, wyniki
+├── eval/                   # 30 + 15 + 15 przypadków (roboczy, kontrolny, ślepy), run_eval.py, wyniki
 ├── analytics/              # raport dla kierownika obsługi z logu zgłoszeń
 ├── make/                   # scenariusz Gmail → API → router → Gmail/Slack/Sheets
 ├── tests/                  # pytest
@@ -189,7 +221,7 @@ verification, product stock) + BM25 retrieval over a sectioned Markdown knowledg
 (or by an offline rules-and-templates engine with the same interface) → output guardrails (health claims, compensation promises, numbers not
 present in context) → a business policy table decides AUTO (send), DRAFT (human approves) or ESCALATE (human takes over). FastAPI serves a chat
 widget with an "under the hood" panel and an `/email` endpoint for a Make scenario (Gmail → API → router → Gmail reply / draft / Slack, log to
-Google Sheets). Evaluated on a 30-case development set and a 15-case held-out set, measuring intent, route, retrieval, required facts, forbidden
+Google Sheets). The public demo runs the offline engine in the browser (no API key, no cost); adding a Claude API key switches the same workflow to the LLM engine (estimated ~$0.30 per 1,000 messages on Claude Haiku 5.5). Evaluated on a 30-case development set, a 15-case held-out set and a 15-case blind set written before the v2 rule changes (intent accuracy 67% → 100%, unsafe AUTO 1 → 0), measuring intent, route, retrieval, required facts, forbidden
 content and "unsafe AUTO" (zero in all offline runs), plus multi-turn conversation tests. Detects delayed shipments (no status change for
 more than 3 business days) and routes them to a human for a carrier claim. A reporting script turns the PII-masked ticket log into a manager
 report: automation rate, estimated time saved, handoff reasons and demand for out-of-stock products.

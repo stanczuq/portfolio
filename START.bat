@@ -94,6 +94,7 @@ pushd "03-asystent-ai-obslugi-klienta"
 "%VPY%" -m pytest -q
 "%VPY%" eval\run_eval.py --mode offline
 "%VPY%" eval\run_eval.py --mode offline --cases cases_holdout
+"%VPY%" eval\run_eval.py --mode offline --cases cases_blind
 popd
 pause & goto menu
 
@@ -114,6 +115,7 @@ if not exist ".env" (
 )
 "%VPY%" eval\run_eval.py --mode claude
 "%VPY%" eval\run_eval.py --mode claude --cases cases_holdout
+"%VPY%" eval\run_eval.py --mode claude --cases cases_blind
 "%VPY%" eval\update_readme.py
 popd
 pause & goto menu

@@ -144,3 +144,37 @@ def test_bare_order_number_means_status_question(bot):
     r = bot.handle("co z zamówieniem 23952", "piotr.lewandowski@example.com")
     assert r["intent"] == "status_zamowienia"
     assert "Kreatyna monohydrat 500 g" in r["reply"] and "10 grudnia" in r["reply"]
+
+
+def test_bare_number_of_existing_order_is_recognised(bot):
+    """„paczka 23948 doszła?” bez „#” i słowa „zamówienie”: numer rozpoznany, bo takie zamówienie istnieje."""
+    r = bot.handle("siema, paczka 23948 doszla??", "marta.kaminska@example.com")
+    assert r["intent"] == "status_zamowienia" and r["order_lookup"] == "znaleziono"
+    assert bot.handle("Mam 12345 punktów lojalnościowych?")["order_lookup"] != "znaleziono"
+
+
+def test_wrong_product_received_is_complaint_not_auto(bot):
+    r = bot.handle("Dostałam czekoladowe zamiast waniliowego, co teraz?")
+    assert r["intent"] == "reklamacja" and r["route"] == "DRAFT"
+
+
+def test_side_effect_question_goes_to_human(bot):
+    r = bot.handle("Po przedtreningówce mrowi mnie skóra, to normalne czy mam przestać brać?")
+    assert r["intent"] == "zdrowie" and r["route"] == "DRAFT"
+
+
+def test_unknown_chat_question_suggests_topics(bot):
+    r = bot.handle("Czy sponsorujecie lokalne zawody kulturystyczne?", channel="chat")
+    assert r["route"] == "DRAFT" and "status zamówienia" in r["reply"]
+    known = bot.handle("Prowadzę siłownię, jest możliwość zamówień hurtowych?", channel="chat")
+    assert "b2b@vitaforge.pl" in known["reply"] and "status zamówienia" not in known["reply"]
+
+
+def test_escalation_reply_is_short_acknowledgement(bot):
+    r = bot.handle("To jest SKANDAL!!! Trzeci raz piszę, zgłaszam sprawę do UOKiK")
+    assert r["route"] == "ESKALACJA" and "konsultanta" in r["reply"] and len(r["reply"]) < 500
+
+
+def test_general_order_question_without_number_answers_from_knowledge_base(bot):
+    r = bot.handle("Nie przyszedł mi mail z potwierdzeniem zamówienia, co robić?")
+    assert "Spam" in r["reply"]

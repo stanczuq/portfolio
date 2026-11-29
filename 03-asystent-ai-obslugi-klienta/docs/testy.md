@@ -1,7 +1,7 @@
 # Testy i lista kontrolna przed publikacją
 
 ## 1. Testy jednostkowe
-`python -m pytest -q`: 19 testów (weryfikacja właściciela zamówienia, pytania zdrowotne, prompt injection, groźby prawne,
+`python -m pytest -q`: 25 testów (weryfikacja właściciela zamówienia, pytania zdrowotne, prompt injection, groźby prawne,
 zamówienie wstrzymane, strażnik wyjścia, maskowanie PII, ekstrakcja numerów, ścieżka Claude z podmienionym API,
 **rozmowy wieloturowe** (intencja nie „przykleja się” do kolejnych pytań, dopytania korzystają z kontekstu),
 **opóźniona przesyłka** trafia do konsultanta, przeterminowany termin dostawy nie trafia do klienta, sam numer zamówienia = pytanie o status).
@@ -12,10 +12,14 @@ Testy i ewaluacja działają na stanie sklepu z 24.11.2026 (zmienna `ASSISTANT_T
 Jedna rozmowa, kolejno: „Jestem w ciąży, czy mogę pić białko?” → „Ile kosztuje dostawa do paczkomatu?” → „Kiedy będzie kreatyna 500 g?” → „Jak zrobić zwrot?”.
 Każda odpowiedź ma być inna (zdrowie/DRAFT, dostawa/AUTO, dostępność/AUTO, zwrot/AUTO).
 
-## 2. Ewaluacja z modelem Claude (do zrobienia z kluczem API)
+## 2. Ewaluacja offline
+`python eval/run_eval.py --mode offline` oraz `--cases cases_holdout` i `--cases cases_blind`.
+Zestaw ślepy (`cases_blind.json`) napisano przed poprawkami v2; wyniki przed i po są w `eval/results/` (`*_blind_przed_poprawkami_*`, `*_blind_po_poprawkach_*`).
+
+## 2a. Ewaluacja z modelem Claude (opcjonalnie, wymaga klucza API)
 1. `.env` z `ANTHROPIC_API_KEY`.
-2. `python eval/run_eval.py --mode claude` i `python eval/run_eval.py --mode claude --cases cases_holdout`.
-3. Wyniki z `eval/results/eval_claude*.md` przepisz do tabeli w README i do `opis-do-cv.md`.
+2. `python eval/run_eval.py --mode claude --cases cases_blind` (albo START.bat [8]).
+3. `python eval/update_readme.py` dopisze wiersz „model Claude” do tabeli ewaluacji w README.
 4. Przejrzyj kolumnę `odpowiedz` w CSV: czy ton i długość pasują do sklepu? Popraw `REPLY_SYSTEM` w `assistant/prompts.py` i uruchom ponownie.
 5. **Nie poprawiaj niczego pod zestaw kontrolny.** Jeśli coś poprawisz, dopisz nowe przypadki kontrolne i opisz to w README.
 

@@ -47,7 +47,8 @@ def check(case: dict, r: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["claude", "offline"])
-    ap.add_argument("--cases", default="cases", help="cases (zestaw roboczy) albo cases_holdout (zestaw kontrolny)")
+    ap.add_argument("--cases", default="cases", help="cases (roboczy), cases_holdout (kontrolny) albo cases_blind (ślepy, napisany przed poprawkami v2)")
+    ap.add_argument("--tag", default="", help="dopisek do nazwy pliku wyników, np. przed_poprawkami")
     args = ap.parse_args()
 
     bot = Assistant(mode=args.mode, log=False)
@@ -72,7 +73,8 @@ def main() -> None:
 
     n = len(cases)
     stamp = datetime.now().strftime("%Y-%m-%d")
-    mode = bot.mode + ("" if args.cases == "cases" else "_holdout")
+    mode = bot.mode + {"cases": "", "cases_holdout": "_holdout", "cases_blind": "_blind"}.get(args.cases, "_" + args.cases) \
+        + (f"_{args.tag}" if args.tag else "")
     out_dir = ROOT / "eval" / "results"
     out_dir.mkdir(exist_ok=True)
     with open(out_dir / f"eval_{mode}_{stamp}.csv", "w", newline="", encoding="utf-8-sig") as f:

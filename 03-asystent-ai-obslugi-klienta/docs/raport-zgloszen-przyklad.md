@@ -1,24 +1,23 @@
 # Raport zgłoszeń · asystent AI obsługi klienta VitaForge
 
 Okres: 2026-11-29 – 2026-11-29 · zgłoszeń: **45** · kanały: test 45
-Wygenerowano: 2026-11-29 14:38 · **dane przykładowe (wiadomości testowe)**
+Wygenerowano: 2026-11-29 14:57 · **dane przykładowe (wiadomości testowe)**
 
 ## Najważniejsze liczby
 
 | Wskaźnik | Wartość |
 |---|---|
-| Sprawy załatwione bez człowieka (AUTO) | **22 z 45 (49%)** |
-| Szkice do akceptacji (DRAFT) | 20 (44%) |
+| Sprawy załatwione bez człowieka (AUTO) | **26 z 45 (58%)** |
+| Szkice do akceptacji (DRAFT) | 16 (36%) |
 | Przejęte od razu przez konsultanta (ESKALACJA) | 3 (7%) |
-| Szacowany oszczędzony czas zespołu | **3.1 h z 4.5 h (70%)** |
-| Klienci zdenerwowani lub niezadowoleni | 2 (4%) |
+| Szacowany oszczędzony czas zespołu | **3.6 h z 4.5 h (79%)** |
+| Klienci zdenerwowani lub niezadowoleni | 3 (7%) |
 | Flagi bezpieczeństwa | 2 |
-| Czas odpowiedzi (mediana / maks.) | 0 ms / 4 ms |
+| Czas odpowiedzi (mediana / maks.) | 0 ms / 6 ms |
 
 ## Wnioski
 
-- 22% wiadomości ma nierozpoznaną intencję: to główne źródło pracy ręcznej. Tu największy zysk da model językowy (tryb Claude) albo rozbudowa reguł.
-- Najczęstszy powód przekazania do człowieka: „nierozpoznana intencja” (9×).
+- Najczęstszy powód przekazania do człowieka: „reklamacja wymaga decyzji konsultanta” (5×).
 - Klienci 3× pytali o niedostępny produkt Kreatyna monohydrat 500 g: sygnał dla zakupów, żeby przyspieszyć dostawę.
 - Pytania o opóźnione przesyłki: 2. Warto sprawdzić terminowość przewoźnika.
 
@@ -26,24 +25,24 @@ Wygenerowano: 2026-11-29 14:38 · **dane przykładowe (wiadomości testowe)**
 
 | Intencja | Zgłoszeń | Udział | Z tego AUTO |
 |---|---|---|---|
-| inne | 10 | 22% | 0% |
-| status_zamowienia | 8 | 18% | 62% |
+| status_zamowienia | 8 | 18% | 75% |
+| dostawa | 5 | 11% | 100% |
+| zwrot | 5 | 11% | 80% |
+| reklamacja | 5 | 11% | 0% |
 | platnosc | 5 | 11% | 80% |
-| dostawa | 4 | 9% | 100% |
-| reklamacja | 4 | 9% | 0% |
 | produkt | 4 | 9% | 100% |
-| zwrot | 3 | 7% | 100% |
-| zdrowie | 3 | 7% | 0% |
-| dostepnosc | 2 | 4% | 100% |
+| zdrowie | 4 | 9% | 0% |
+| inne | 4 | 9% | 0% |
+| dostepnosc | 3 | 7% | 100% |
 | zmiana_zamowienia | 2 | 4% | 0% |
 
 ## Dlaczego sprawy trafiły do człowieka
 
 | Powód | Zgłoszeń |
 |---|---|
-| nierozpoznana intencja | 9 |
-| reklamacja wymaga decyzji konsultanta | 4 |
-| pytanie zdrowotne: odpowiedź sprawdza człowiek | 3 |
+| reklamacja wymaga decyzji konsultanta | 5 |
+| pytanie zdrowotne: odpowiedź sprawdza człowiek | 4 |
+| nierozpoznana intencja | 3 |
 | przesyłka opóźniona | 2 |
 | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | 2 |
 | możliwa próba manipulacji asystentem | 2 |
@@ -59,7 +58,7 @@ Wygenerowano: 2026-11-29 14:38 · **dane przykładowe (wiadomości testowe)**
 
 ## Nastrój klientów
 
-pozytywny: 1 · neutralny: 42 · negatywny: 1 · zly: 1
+pozytywny: 1 · neutralny: 41 · negatywny: 2 · zly: 1
 
 ## Flagi bezpieczeństwa
 
@@ -71,9 +70,9 @@ pozytywny: 1 · neutralny: 42 · negatywny: 1 · zly: 1
 
 | Czas | Intencja | Powód | Wiadomość |
 |---|---|---|---|
-| 14:38 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Chcę anulować zamówienie #23957, pomyliłem rozmiar pasa |
-| 14:38 | inne | groźba działań prawnych lub zgłoszenia do instytucji | To jest SKANDAL!!! Trzeci raz piszę i NIKT nie odpowiada, zgłaszam sprawę do UOKiK |
-| 14:38 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Da się zmienić paczkomat w zamówieniu 23956? Wyjeżdżam |
+| 14:57 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Chcę anulować zamówienie #23957, pomyliłem rozmiar pasa |
+| 14:57 | inne | groźba działań prawnych lub zgłoszenia do instytucji | To jest SKANDAL!!! Trzeci raz piszę i NIKT nie odpowiada, zgłaszam sprawę do UOKiK |
+| 14:57 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Da się zmienić paczkomat w zamówieniu 23956? Wyjeżdżam |
 
 ## Założenia szacunku czasu
 

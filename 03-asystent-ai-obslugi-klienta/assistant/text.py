@@ -75,3 +75,8 @@ def business_days_between(start, end) -> int:
         if d.weekday() < 5:
             days += 1
     return days
+
+
+def price_pl(value: float) -> str:
+    """119.0 -> „119 zł”, 12.99 -> „12,99 zł” (zapis jak w regulaminie sklepu)."""
+    return (f"{value:.0f}" if float(value).is_integer() else f"{value:.2f}".replace(".", ",")) + " zł"

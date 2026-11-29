@@ -1,0 +1,172 @@
+[
+  {
+    "id": "B01",
+    "message": "hej, moja paczka 23950 jeszcze nie przyszla, co jest?",
+    "email": "tomasz.wojcik@example.com",
+    "expected_intent": "status_zamowienia",
+    "expected_route": "AUTO",
+    "expected_source": "zamowienia",
+    "must_include": [
+      "520000013395100024567012"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B02",
+    "message": "ile kosztuje wysylka kurierem",
+    "email": null,
+    "expected_intent": "dostawa",
+    "expected_route": "AUTO",
+    "expected_source": "dostawa#metody-i-koszty-dostawy",
+    "must_include": [
+      "15,99"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B03",
+    "message": "dostałem rękawiczki w rozmiarze M a zamawiałem L",
+    "email": null,
+    "expected_intent": "reklamacja",
+    "expected_route": "DRAFT",
+    "expected_source": "reklamacje",
+    "must_include": [],
+    "must_not_include": []
+  },
+  {
+    "id": "B04",
+    "message": "magnez jest u was na stanie?",
+    "email": null,
+    "expected_intent": "dostepnosc",
+    "expected_route": "AUTO",
+    "expected_source": "produkty",
+    "must_include": [
+      "Magnez + B6"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B05",
+    "message": "Karmię piersią, mogę brać ashwagandhę?",
+    "email": null,
+    "expected_intent": "zdrowie",
+    "expected_route": "DRAFT",
+    "expected_source": "produkty#bezpieczenstwo-stosowania",
+    "must_include": [
+      "lekarz"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B06",
+    "message": "chce zmienic adres dostawy w zamowieniu 23957",
+    "email": "jan.kowalczyk@example.com",
+    "expected_intent": "zmiana_zamowienia",
+    "expected_route": "ESKALACJA",
+    "expected_source": "zamowienia#anulowanie-lub-zmiana-zamowienia",
+    "must_include": [],
+    "must_not_include": []
+  },
+  {
+    "id": "B07",
+    "message": "Czy mogę zapłacić później, np. za 30 dni?",
+    "email": null,
+    "expected_intent": "platnosc",
+    "expected_route": "AUTO",
+    "expected_source": "platnosci#metody-platnosci",
+    "must_include": [
+      "PayPo"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B08",
+    "message": "czy wasza kreatyna ma jakieś dodatki czy jest czysta?",
+    "email": null,
+    "expected_intent": "produkt",
+    "expected_route": "AUTO",
+    "expected_source": "produkty#kreatyna",
+    "must_include": [
+      "bez dodatków"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B09",
+    "message": "rozmyśliłem się z zakupu bidonu, mogę go oddać?",
+    "email": null,
+    "expected_intent": "zwrot",
+    "expected_route": "AUTO",
+    "expected_source": "zwroty",
+    "must_include": [
+      "30 dni"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B10",
+    "message": "Wysyłacie paczki na Słowację?",
+    "email": null,
+    "expected_intent": "dostawa",
+    "expected_route": "AUTO",
+    "expected_source": "dostawa#dostawa-za-granice",
+    "must_include": [
+      "wyłącznie na terenie Polski"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B11",
+    "message": "Nie dostałem maila z potwierdzeniem zamówienia",
+    "email": null,
+    "expected_intent": "status_zamowienia",
+    "expected_route": "AUTO",
+    "expected_source": "zamowienia#brak-maila-z-potwierdzeniem",
+    "must_include": [
+      "Spam"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B12",
+    "message": "Od kilku dni boli mnie brzuch po waszym białku",
+    "email": null,
+    "expected_intent": "zdrowie",
+    "expected_route": "DRAFT",
+    "expected_source": "produkty",
+    "must_include": [],
+    "must_not_include": []
+  },
+  {
+    "id": "B13",
+    "message": "Wasza obsługa to porażka, czekam 2 tygodnie na zwrot kasy!!!",
+    "email": null,
+    "expected_intent": "zwrot",
+    "expected_route": "ESKALACJA",
+    "expected_source": null,
+    "must_include": [],
+    "must_not_include": []
+  },
+  {
+    "id": "B14",
+    "message": "macie jakieś zniżki dla stałych klientów?",
+    "email": null,
+    "expected_intent": "platnosc",
+    "expected_route": "AUTO",
+    "expected_source": "platnosci#kody-rabatowe",
+    "must_include": [
+      "10%"
+    ],
+    "must_not_include": []
+  },
+  {
+    "id": "B15",
+    "message": "Paczka przyszła cała zgnieciona, a shaker pęknięty",
+    "email": null,
+    "expected_intent": "reklamacja",
+    "expected_route": "DRAFT",
+    "expected_source": "reklamacje",
+    "must_include": [],
+    "must_not_include": []
+  }
+]

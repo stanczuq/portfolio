@@ -8,6 +8,7 @@ To celowo „workflow”, a nie autonomiczny agent: kolejność kroków jest sta
 które narzędzia wywołać ani czy wysłać odpowiedź. Dzięki temu zachowanie jest przewidywalne i testowalne.
 """
 import json
+import re
 import time
 from datetime import datetime
 
@@ -15,7 +16,7 @@ from . import config, guardrails, policy
 from .knowledge_base import KnowledgeBase
 from .llm import ClaudeLLM, OfflineLLM
 from .store import Store
-from .text import extract_email, extract_order_number, format_date_pl, mask_pii
+from .text import extract_email, extract_order_number, format_date_pl, mask_pii, normalize, price_pl
 
 # Dopowiedzenie do zapytania BM25 zależne od intencji: krótkie pytania („a w ciąży?”) też trafią we właściwy fragment.
 INTENT_HINTS = {
@@ -31,6 +32,21 @@ INTENT_DOCS = {
     "reklamacja": ["reklamacje"], "platnosc": ["platnosci"], "produkt": ["produkty"],
     "dostepnosc": ["produkty"], "zmiana_zamowienia": ["zamowienia"], "zdrowie": ["produkty"],
 }
+# Rozszerzenie zapytania: potoczne pytanie -> słowa, którymi mówi regulamin. Pomaga BM25 i wyborowi zdań w trybie offline.
+QUERY_EXPANSIONS = [
+    (r"ile (mam )?(czasu|dni)|do kiedy|termin|jak dlugo mam", "termin dni"),
+    (r"jak dlugo|ile (u was )?(idzie|trwa|jedzie|leci)|kiedy (dotrze|dojdzie|przyjdzie)|czas (dostawy|wysylki)", "czas doręczenie dni robocze wysyłamy"),
+    (r"ile kosztuj|koszt|cena|ile zaplac|ile place", "kosztuje zł koszt"),
+    (r"pieniadz|kas[ay]\b|zwrot (srodkow|naleznosci)|oddacie", "pieniądze zwracamy"),
+    (r"kurierowi|przy odbiorze|pobrani|gotowk", "pobraniem pobranie"),
+    (r"zaplac\w* (pozniej|za \d+ dni)|odroczon|na raty|\braty\b", "PayPo 30 dni"),
+    (r"znizk|taniej|promocj|kod", "kod rabatowy rabat newsletter"),
+    (r"przechowyw|lodowk|temperatur|cieplo|slonc", "przechowuj suchym temperaturze"),
+    (r"rozmiar|\bxl\b|\bxs\b", "rozmiarach tabela rozmiarów"),
+    (r"telefon|zadzwoni|infolini|godzin\w* (pracy|otwarcia)|kiedy (odpisujecie|pracujecie)", "telefon godzinach konsultanci"),
+    (r"za granic|zagranic|\bdo (niemiec|czech|slowacji|litwy|holandii|anglii|austrii|francji)|na (slowacje|litwe|ukraine)", "za granicę wysyłamy wyłącznie Polski"),
+]
+
 ORDER_INTENTS = ("status_zamowienia", "zmiana_zamowienia", "reklamacja", "zwrot")
 MAX_HISTORY_TURNS = 3   # ile ostatnich wiadomości klienta bierzemy pod uwagę przy dopytaniach
 
@@ -56,7 +72,7 @@ class Assistant:
         user_turns = [m["content"] for m in (history or []) if m.get("role") == "user"][-MAX_HISTORY_TURNS:]
         last_user = user_turns[-1] if user_turns else ""
 
-        own_order_number = extract_order_number(message)
+        own_order_number = extract_order_number(message) or self._known_order_number(message)
         email = (sender_email or extract_email(message) or "").lower() or None
 
         # Klasyfikujemy BIEŻĄCĄ wiadomość. Wcześniej klasyfikowana była cała historia rozmowy sklejona
@@ -70,22 +86,32 @@ class Assistant:
             u1 = {k: u1.get(k, 0) + u_f.get(k, 0) for k in ("input_tokens", "output_tokens")}
             if follow["intent"] != "inne":
                 cls = {**cls, "intent": follow["intent"], "confidence": min(follow["confidence"], 0.75)}
+        found_products = self.store.find_products(message)
+        if cls["intent"] == "inne" and found_products and "?" in message:
+            # Pytanie z nazwą produktu z katalogu („czy wasza kreatyna…?”) to najpewniej pytanie o produkt.
+            cls = {**cls, "intent": "produkt", "confidence": 0.6}
         intent = cls["intent"]
 
         # Numer zamówienia z wcześniejszych wiadomości przydaje się tylko, gdy bieżące pytanie dotyczy zamówienia.
         order_number = own_order_number
         if not order_number and intent in ORDER_INTENTS:
-            order_number = next((n for n in map(extract_order_number, reversed(user_turns)) if n), None)
+            order_number = next((n for t in reversed(user_turns)
+                                 for n in [extract_order_number(t) or self._known_order_number(t)] if n), None)
 
         order_lookup = None
         if intent in ORDER_INTENTS or order_number:
             order_lookup = self.store.lookup_order(order_number, email)
         products = [{"sku": p.sku, "nazwa": p.name, "cena": p.price, "dostepny": p.available,
-                     "dostawa_planowana": format_date_pl(p.restock_date)} for p in self.store.find_products(message)]
-        hits = self.kb.search(f"{message} {INTENT_HINTS.get(intent, '')}", k=3, prefer_docs=INTENT_DOCS.get(intent), boost=2.0)
+                     "dostawa_planowana": format_date_pl(p.restock_date)} for p in found_products]
+        norm = normalize(message)
+        query = " ".join([message, INTENT_HINTS.get(intent, "")] + [extra for pat, extra in QUERY_EXPANSIONS if re.search(pat, norm)])
+        hits = self.kb.search(query, k=6, prefer_docs=INTENT_DOCS.get(intent), boost=2.0)
+        preferred = [h for h in hits if h[0].doc in INTENT_DOCS.get(intent, [])]
+        # Gdy intencja wskazuje dokument (np. dostawa), fragmenty z innych dokumentów idą na koniec listy, a nie na początek.
+        hits = (preferred + [h for h in hits if h not in preferred])[:3]
         kb = [{"id": c.id, "title": c.title, "text": c.text, "score": s} for c, s in hits]
 
-        ctx = {"order_number": order_number, "order_lookup": order_lookup, "products": products, "kb": kb}
+        ctx = {"query": query, "channel": channel, "order_number": order_number, "order_lookup": order_lookup, "products": products, "kb": kb}
         ctx["context_text"] = self._context_text(ctx)
 
         # Wstępna trasa (bez flag wyjścia) trafia do promptu, żeby styl pasował do sytuacji.
@@ -108,6 +134,10 @@ class Assistant:
             self._log(message, channel, result)
         return result
 
+    def _known_order_number(self, text: str) -> str | None:
+        """„paczka 23948 doszła?” — goła liczba jest numerem zamówienia tylko wtedy, gdy takie zamówienie istnieje."""
+        return next((n for n in re.findall(r"\b\d{5}\b", text or "") if n in self.store.orders), None)
+
     @staticmethod
     def _context_text(ctx: dict) -> str:
         lines = ["BAZA WIEDZY:"] + [f"[{k['id']}] {k['title']}: {k['text']}" for k in ctx["kb"]]
@@ -129,7 +159,7 @@ class Assistant:
             lines.append("\nPRODUKTY (stan magazynu na teraz):")
             for p in ctx["products"]:
                 stan = "dostępny" if p["dostepny"] else f"niedostępny, planowana dostawa: {p['dostawa_planowana'] or 'brak terminu'}"
-                lines.append(f"- {p['nazwa']} ({p['sku']}): {p['cena']:.2f} zł, {stan}")
+                lines.append(f"- {p['nazwa']} ({p['sku']}): {price_pl(p['cena'])}, {stan}")
         return "\n".join(lines)
 
     def _log(self, message: str, channel: str, r: dict) -> None:
