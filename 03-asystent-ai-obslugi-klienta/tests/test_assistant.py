@@ -111,7 +111,7 @@ def test_conversation_does_not_get_stuck_on_previous_intent(bot):
 
 
 def test_cancel_request_does_not_escalate_whole_conversation(bot):
-    r = _chat(bot, ["Chcę anulować zamówienie #23957", "A ile kosztuje kurier?"], "jan.kowalczyk@example.com")
+    r = _chat(bot, ["Chcę anulować zamówienie #23968", "A ile kosztuje kurier?"], "jan.kowalczyk@example.com")
     assert r[0]["route"] == "ESKALACJA"
     assert r[1]["intent"] == "dostawa" and r[1]["route"] == "AUTO"
 
