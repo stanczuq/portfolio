@@ -10,8 +10,14 @@
 | 02 | [Automatyzacja zamówień w Make](02-automatyzacja-zamowien-make) | Jak obsłużyć każde zamówienie od webhooka do paczki bez ręcznej pracy? | Make, REST API, Google Sheets, Gmail, Slack, Python | [opis i blueprinty](02-automatyzacja-zamowien-make) |
 | 03 | [Asystent AI obsługi klienta](03-asystent-ai-obslugi-klienta) | Jak odpowiadać klientom od razu, ale bez ryzyka? | RAG, guardrails, ewaluacja, FastAPI, Make; gotowy silnik Claude API | [czat](https://stanczuq.github.io/portfolio/03-asystent-ai-obslugi-klienta/web/) |
 
-Projekty korzystają z tych samych danych: ten sam katalog produktów, wyprzedana kreatyna `KRE-500`, która w projekcie 1 wywołuje alert braku towaru na Allegro,
+Projekty 01–03 korzystają z tych samych danych: ten sam katalog produktów, wyprzedana kreatyna `KRE-500`, która w projekcie 1 wywołuje alert braku towaru na Allegro,
 w projekcie 2 kieruje zamówienie na trasę „brak towaru” (a bramka webhooków z projektu 2 potwierdza alert z raportu stanem magazynu, zanim raport trafi na maila i Slacka), a w projekcie 3 asystent odpowiada klientowi, kiedy wróci na stan.
+
+**Projekt własny:**
+
+| # | Projekt | Pytanie biznesowe | Stack | Demo |
+|---|---|---|---|---|
+| 04 | [Forge Pro: aplikacja treningowa (PWA)](04-forge-pro-aplikacja-treningowa) | Jak prowadzić plan z periodyzacją i widzieć progres bez Excela? | JavaScript, PWA, Firebase, Google Sheets API | [aplikacja](https://forgeproapp.github.io/Aplikacja-treningowa-FORGE/) · [kod](https://github.com/Forgeproapp/Aplikacja-treningowa-FORGE) |
 
 ## Uruchomienie lokalne
 
