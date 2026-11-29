@@ -98,6 +98,7 @@ Test na żywo w Make, 24.11.2026: 21 webhooków z symulatora (`--scenario mix --
 | Operacje Make na zamówienie D2 | 19–22 (+2 w Mock API) |
 | Trasy A–C | 5–7 operacji |
 | Scenariusz 03: drugie uruchomienie tego samego dnia | **0 maili** (żadnych podwójnych zamówień u dostawców) |
+| Bramka po dodaniu trasy raportu (29.11.2026) | trasy mock bez zmian (201/201/400); raport z dashboardu: e-mail, Slack i arkusz w 3,5 s, 9 operacji |
 
 ![Zakładka Zamówienia po teście](docs/screenshots/04-arkusz-zamowienia.png)
 

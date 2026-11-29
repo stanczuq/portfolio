@@ -38,6 +38,16 @@ któryś z nich, scenariusz 02 stał się **bramką webhooków**: jeden adres, r
 
 Gotowy blueprint całej bramki: [`02-automatyzacja-zamowien-make/make/blueprints/02-bramka-mock-api-raport.blueprint.json`](../../02-automatyzacja-zamowien-make/make/blueprints/02-bramka-mock-api-raport.blueprint.json).
 
+### Wynik testu (29.11.2026)
+
+| Test | Wynik |
+|---|---|
+| Raport 2026-W47 wysłany przez GitHub Actions (sekret `MAKE_WEBHOOK_URL`) | testy 10/10 → Make `200 ok` po 3,5 s, **9 operacji**, status *Success* |
+| E-mail z PDF | doszedł, z ramką „Potwierdzenie z magazynu”: KRE-500, stan 0 szt. |
+| Slack `#sprzedaz` | podsumowanie tygodnia + linia `:package: Magazyn: KRE-500 …` |
+| Google Sheets › `KPI tygodniowe` | nowy wiersz dla 2026-W47 |
+| Regresja tras Mock API (projekt 2) | `?mock=invoice` → 201 z numerem faktury, `?mock=shipment` → 201 z numerem przesyłki, nieznane żądanie → 400 |
+
 ### Obsługa błędów
 - Po stronie Pythona `notify.py` zwraca błąd (`raise_for_status`), gdy Make nie odpowie 200, więc nieudane wysłanie jest widoczne w logu GitHub Actions.
 - Workflow wysyła raport do Make dopiero po przejściu testów (`pytest`), więc błędne liczby nie trafią do odbiorców.

@@ -53,3 +53,16 @@ Na zrzutach zasłoń adresy webhooków. Każdy, kto zna adres, może wysyłać d
 Po zakończeniu testów wyeksportuj **swoje** działające scenariusze (menu `…` › *Export blueprint*) do
 `make/blueprints/01-przyjecie-zamowienia.blueprint.json` i `03-stany-magazynowe.blueprint.json`.
 Przed commitem usuń z nich adresy webhooków i e-maile (wyszukaj `hook.` i `@`).
+
+## Bramka webhooków po dodaniu trasy raportu (29.11.2026)
+
+Po rozbudowie scenariusza 02 o trasę raportu tygodniowego sprawdziłem, czy trasy, z których korzysta scenariusz 01, działają bez zmian.
+Pełnego symulatora (20 zamówień, ponad 400 operacji) nie powtarzałem ze względu na limit operacji planu Free; trasy mock są jedynym punktem styku.
+
+| Żądanie | Oczekiwane | Wynik |
+|---|---|---|
+| `POST ?mock=invoice` | 201, odpowiedź w formacie Fakturowni | 201, `FV/2026/11/194672` |
+| `POST ?mock=shipment` | 201, odpowiedź w formacie InPost ShipX | 201, `tracking_number` 24 cyfry |
+| `GET ?mock=test_bramki` | 400 z opisem | 400, `unknown request: mock=test_bramki` |
+| raport z projektu 1 (`kind=weekly_report`, wysłany przez GitHub Actions) | e-mail z PDF, Slack, wiersz KPI, potwierdzenie braków | wszystko doszło, 9 operacji, 3,5 s; KRE-500 potwierdzone stanem 0 szt. |
+

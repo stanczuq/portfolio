@@ -105,6 +105,8 @@ MAKE_WEBHOOK_URL=https://hook.eu2.make.com/... python src/notify.py   # faktyczn
 
 Bez `MAKE_WEBHOOK_URL` krok wysyłki działa w trybie *dry run* i tylko pokazuje, co zostałoby wysłane.
 
+Test na żywo (29.11.2026): workflow w GitHub Actions → testy 10/10 → Make odpowiedział po 3,5 s (9 operacji). E-mail z PDF, wiadomość na Slacku i wiersz w historii KPI doszły, a alert braku kreatyny został potwierdzony stanem magazynu (0 szt.). Szczegóły w [`automation/make-scenariusz.md`](automation/make-scenariusz.md).
+
 ### Harmonogram (GitHub Actions)
 
 W repozytorium portfolio harmonogram jest w `.github/workflows/dashboard-weekly-report.yml` w katalogu głównym repo (w samodzielnym repozytorium projektu: `.github/workflows/weekly-report.yml`). Co poniedziałek o 6:00 UTC (7:00 w Polsce zimą) przelicza dane z `data/raw/`, uruchamia testy, wysyła raport do Make (jeśli w repozytorium ustawiono sekret `MAKE_WEBHOOK_URL`) i commituje odświeżony dashboard oraz raport. GitHub Pages z gałęzi `main` publikuje wtedy nową wersję dashboardu. Na danych demo raport zawsze dotyczy ostatniego tygodnia w danych (2026-W47). W produkcji `data/raw/` zasila codzienny scenariusz Make (opis w `automation/make-scenariusz.md`), a `run_all.py` ostrzega, gdy dane są starsze niż tydzień.
