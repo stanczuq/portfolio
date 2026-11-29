@@ -5,7 +5,7 @@
 
 ## Do CV (sekcja „Projekty”)
 
-**Asystent AI obsługi klienta dla e-commerce | Python, Claude API, RAG, FastAPI, Make**
+**Asystent AI obsługi klienta dla e-commerce | Python, RAG, FastAPI, Make, przygotowana integracja z Claude API**
 - Zbudowałem asystenta, który odpowiada klientom sklepu na podstawie regulaminu (RAG, 30 fragmentów), danych zamówień i stanów magazynu, ze źródłem przy każdej odpowiedzi.
 - Zaprojektowałem politykę human-in-the-loop: odpowiedzi automatyczne tylko w prostych sprawach; reklamacje, pytania zdrowotne i niepewne przypadki trafiają do konsultanta jako szkic, a groźby prawne i zmiany zamówień są eskalowane.
 - Wdrożyłem zabezpieczenia: weryfikacja e-maila przed ujawnieniem danych zamówienia, obrona przed prompt injection, blokada oświadczeń zdrowotnych i wykrywanie numerów spoza kontekstu (halucynacje), maskowanie danych osobowych w logach.
@@ -30,7 +30,7 @@ Wersja skrócona (1 linijka):
 >
 > Do tego ewaluacja na 60 przypadkach. Ciekawostka: proste reguły na słowach kluczowych dały 100% na przykładach, na których je budowałem… i 53% na nowych. Dlatego mierzę na zestawach, których nie widziałem przy budowie. Najważniejsza liczba: 0 ryzykownych wiadomości wysłanych automatycznie.
 >
-> Demo działa bez modelu (zero kosztów), a ten sam kod po dodaniu klucza API staje się agentem na Claude.
+> Demo działa bez modelu (zero kosztów), a ten sam kod po dodaniu klucza API przechodzi na model Claude, z tymi samymi zabezpieczeniami.
 >
 > Repozytorium w komentarzu 👇
 >

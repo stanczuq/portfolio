@@ -70,7 +70,7 @@ pozytywny: 1 · neutralny: 41 · negatywny: 2 · zly: 1
 
 | Czas | Intencja | Powód | Wiadomość |
 |---|---|---|---|
-| 14:57 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Chcę anulować zamówienie #23957, pomyliłem rozmiar pasa |
+| 14:57 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Chcę anulować zamówienie #23968, pomyliłem rozmiar pasa |
 | 14:57 | inne | groźba działań prawnych lub zgłoszenia do instytucji | To jest SKANDAL!!! Trzeci raz piszę i NIKT nie odpowiada, zgłaszam sprawę do UOKiK |
 | 14:57 | zmiana_zamowienia | zmiana lub anulowanie zamówienia wymaga działania konsultanta przed wysyłką | Da się zmienić paczkomat w zamówieniu 23956? Wyjeżdżam |
 
