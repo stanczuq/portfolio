@@ -100,7 +100,7 @@ Wymagany Python 3.10+. Do wygenerowania PDF potrzebny jest Google Chrome lub Chr
 python run_all.py --week 2026-W46      # raport za wybrany tydzień
 python run_all.py --skip-generate      # na eksportach wgranych do data/raw/ (tak działa harmonogram)
 python run_all.py --skip-notify        # bez wysyłki do Make
-MAKE_WEBHOOK_URL=https://hook.eu2.make.com/... python src/notify.py   # faktyczna wysyłka do Make
+MAKE_WEBHOOK_URL=https://hook.eu1.make.com/... python src/notify.py   # faktyczna wysyłka do Make
 ```
 
 Bez `MAKE_WEBHOOK_URL` krok wysyłki działa w trybie *dry run* i tylko pokazuje, co zostałoby wysłane.
@@ -171,7 +171,7 @@ Pełny raport: [`data/processed/data_quality_report.md`](data/processed/data_qua
 - Dane są demonstracyjne. Podłączenie prawdziwych API (Shopify, Allegro REST, Amazon SP-API) jest opisane w `automation/make-scenariusz.md`, a eksporty z marketplace'ów trzeba przeliczyć z cen brutto na netto.
 - Koszty logistyki to założenia na zamówienie (`config.py`), do zastąpienia fakturami przewoźnika i raportem opłat FBA.
 - Klienci powracający: w produkcji liczeni osobno dla każdego kanału (Amazon maskuje dane kupującego).
-- Integracja ze stanami magazynowymi: alert *przed* brakiem towaru (dni zapasu), a nie po tygodniu zerowej sprzedaży.
+- Alert *przed* brakiem towaru (dni zapasu z zakładki `Magazyn`), a nie tylko potwierdzenie stanem po tygodniu zerowej sprzedaży.
 - Kohorty zakupów powtórnych (30/60/90 dni) i LTV:CAC, kluczowe dla produktów, które się kończą.
 - Porównanie rok do roku po zebraniu ponad roku danych (obecne porównania nie korygują sezonowości).
 - Komentarz do raportu generowany przez LLM (Claude / GPT) na podstawie `summary.json`.
