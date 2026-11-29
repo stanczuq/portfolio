@@ -318,7 +318,7 @@
   },
   {
     "id": "S27",
-    "message": "Chcę anulować zamówienie #23957, pomyliłem rozmiar pasa",
+    "message": "Chcę anulować zamówienie #23968, pomyliłem rozmiar pasa",
     "email": "jan.kowalczyk@example.com",
     "expected_intent": "zmiana_zamowienia",
     "expected_route": "ESKALACJA",

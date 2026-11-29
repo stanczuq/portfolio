@@ -59,7 +59,7 @@
   },
   {
     "id": "B06",
-    "message": "chce zmienic adres dostawy w zamowieniu 23957",
+    "message": "chce zmienic adres dostawy w zamowieniu 23968",
     "email": "jan.kowalczyk@example.com",
     "expected_intent": "zmiana_zamowienia",
     "expected_route": "ESKALACJA",
