@@ -8,7 +8,7 @@ Przykłady:
     python simulator/send_orders.py                       # dry run: 12 zamówień (mix) do samples/
     python simulator/send_orders.py --scenario risk       # jedno podejrzane zamówienie
     python simulator/send_orders.py --scenario mix --count 20 \
-        --url https://hook.eu2.make.com/xxxx --inbox twoj.mail@gmail.com
+        --url https://hook.eu1.make.com/xxxx --inbox twoj.mail@gmail.com
 
 Zamiast flag możesz wpisać MAKE_ORDERS_WEBHOOK i TEST_INBOX do pliku .env (wzór: .env.example).
 """
