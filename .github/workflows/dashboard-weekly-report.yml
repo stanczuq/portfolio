@@ -1,14 +1,13 @@
 # Projekt 01 – raport tygodniowy sprzedaży (repozytorium "portfolio").
-# Co poniedziałek o 7:00 czasu polskiego (zima) przelicza dane z 01-dashboard-sprzedazowy/data/raw,
-# uruchamia testy, przekazuje raport do Make i zapisuje odświeżony dashboard + raport w repozytorium.
+# Uruchamiany tylko ręcznie (Actions → Run workflow): przelicza dane z 01-dashboard-sprzedazowy/data/raw,
+# uruchamia testy i zapisuje odświeżony dashboard + raport w repozytorium. Nic nie jest wysyłane na zewnątrz.
+# Harmonogram (poniedziałek 7:00) i wysyłka do Make zostały wyłączone – projekt działa w trybie demo.
 # Strona portfolio jest serwowana przez GitHub Pages z gałęzi, więc commit = aktualizacja strony
 # (bez osobnego wdrożenia, które nadpisałoby całą stronę portfolio samym dashboardem).
 name: "01 · Raport tygodniowy sprzedaży"
 
 on:
-  schedule:
-    - cron: "0 6 * * 1"          # poniedziałek 06:00 UTC = 7:00 w Polsce zimą (8:00 latem)
-  workflow_dispatch:              # ręcznie lub z Make (HTTP → GitHub API, endpoint .../dispatches)
+  workflow_dispatch:              # tylko ręcznie
     inputs:
       week:
         description: "Tydzień ISO, np. 2026-W47 (puste = ostatni pełny tydzień w danych)"
@@ -46,10 +45,6 @@ jobs:
             --dashboard-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/01-dashboard-sprzedazowy/dashboard/"
       - name: Testy (czyszczenie, alerty, zgodność dashboardu z raportem)
         run: python -m pytest -q tests
-      - name: Wysyłka do Make (tylko gdy ustawiony sekret MAKE_WEBHOOK_URL)
-        env:
-          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
-        run: python src/notify.py ${{ github.event.inputs.week && format('--week {0}', github.event.inputs.week) || '' }}
       - name: Zapis dashboardu i raportu w repozytorium
         run: |
           git config user.name "github-actions[bot]"

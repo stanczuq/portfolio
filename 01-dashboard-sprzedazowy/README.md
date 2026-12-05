@@ -25,7 +25,7 @@ Takie raportowanie zajmuje kilka godzin tygodniowo, liczby są niespójne, a dec
 
 ## Rozwiązanie
 
-Pipeline uruchamiany jednym poleceniem (i zaplanowany w GitHub Actions na poniedziałek 7:00):
+Pipeline uruchamiany jednym poleceniem (i jako workflow w GitHub Actions):
 
 1. **czyści i łączy dane** z trzech kanałów sprzedaży i czterech platform reklamowych (z raportem jakości danych),
 2. **liczy KPI według jednej definicji**: przychód, marża po prowizjach (CM1), koszty logistyki, MER, marża po logistyce i reklamie (CM3), zwroty, klienci powracający,
@@ -109,7 +109,7 @@ Test na żywo (29.11.2026): workflow w GitHub Actions → testy 10/10 → Make o
 
 ### Harmonogram (GitHub Actions)
 
-W repozytorium portfolio harmonogram jest w `.github/workflows/dashboard-weekly-report.yml` w katalogu głównym repo (w samodzielnym repozytorium projektu: `.github/workflows/weekly-report.yml`). Co poniedziałek o 6:00 UTC (7:00 w Polsce zimą) przelicza dane z `data/raw/`, uruchamia testy, wysyła raport do Make (jeśli w repozytorium ustawiono sekret `MAKE_WEBHOOK_URL`) i commituje odświeżony dashboard oraz raport. GitHub Pages z gałęzi `main` publikuje wtedy nową wersję dashboardu. Na danych demo raport zawsze dotyczy ostatniego tygodnia w danych (2026-W47). W produkcji `data/raw/` zasila codzienny scenariusz Make (opis w `automation/make-scenariusz.md`), a `run_all.py` ostrzega, gdy dane są starsze niż tydzień.
+Workflow jest w `.github/workflows/dashboard-weekly-report.yml` w katalogu głównym repo. W portfolio działa w **trybie demo**: uruchamia się tylko ręcznie (Actions → *Run workflow*), przelicza dane z `data/raw/`, uruchamia testy i commituje odświeżony dashboard oraz raport. Harmonogram tygodniowy i wysyłka do Make (e-mail, Slack) są wyłączone, żeby nic nie wychodziło na zewnątrz; włącza się je, dodając z powrotem `schedule` (`cron: "0 6 * * 1"`, poniedziałek 7:00) i krok `python src/notify.py` z sekretem `MAKE_WEBHOOK_URL`. Na danych demo raport zawsze dotyczy ostatniego tygodnia w danych (2026-W47). W produkcji `data/raw/` zasila codzienny scenariusz Make (opis w `automation/make-scenariusz.md`), a `run_all.py` ostrzega, gdy dane są starsze niż tydzień.
 
 ## Struktura projektu
 
@@ -187,8 +187,8 @@ computes KPIs from a single definition (net revenue, contribution margin after c
 MER, return rate, returning customers) and detects issues with business rules (likely stock-outs, channel revenue drops, low MER).
 Alerts compare each week with a 4-week baseline. A backtest over the full year cut false critical alerts from 16 to 1 while still catching
 the planted stock-out. It produces a self-contained interactive HTML dashboard (no BI licence, works offline; a test runs the dashboard's JS in Node
-and checks it matches the Python numbers), a 2-page PDF report with recommended actions, and an HTML email. A weekly GitHub Actions job runs the pipeline and tests,
-then posts the results to a Make webhook shared with the order-automation project: Make confirms stock-out alerts against the live inventory sheet, then emails the PDF, posts to Slack and logs KPIs to Google Sheets. Demo data is generated for a fictional supplements store.
+and checks it matches the Python numbers), a 2-page PDF report with recommended actions, and an HTML email. A GitHub Actions workflow runs the pipeline and tests (manual trigger in this demo; in production it runs weekly
+and posts the results to a Make webhook shared with the order-automation project: Make confirms stock-out alerts against the live inventory sheet, then emails the PDF, posts to Slack and logs KPIs to Google Sheets). Demo data is generated for a fictional supplements store.
 </details>
 
 **Autor:** Patryk Stańczuk · projekt portfolio
