@@ -3,13 +3,15 @@
 Python liczy KPI i generuje raport. **Make odpowiada za komunikację**: kto dostaje raport, w jakiej formie
 i jak alert łączy się z resztą operacji sklepu. Zmiana odbiorców, kanału czy treści wiadomości nie wymaga programisty.
 
+> **Tryb demo:** tak działało to w trakcie budowy i testów. W portfolio harmonogram w GitHub Actions i wysyłka do Make są wyłączone, a workflow uruchamia się tylko ręcznie i nic nie wysyła (szczegóły w [README projektu](../README.md)).
+
 Raport trafia do **tego samego konta Make co [automatyzacja zamówień](../../02-automatyzacja-zamowien-make)** (projekt 2)
 i korzysta z jej danych: zanim raport wyjdzie, Make sprawdza produkty z alertu „możliwy brak towaru” w zakładce
 `Magazyn`, którą prowadzi scenariusz zamówień. Alert z danych sprzedażowych zostaje więc potwierdzony stanem magazynu.
 
 ```mermaid
 flowchart LR
-    GH["GitHub Actions<br/>pon. 7:00<br/>run_all.py + testy"] -->|"POST multipart<br/>kind=weekly_report<br/>KPI + alerty + PDF"| WH["Webhook bramki<br/>(scenariusz 02, projekt 2)"]
+    GH["GitHub Actions<br/>pon. 7:00 (w demo wyłączone)<br/>run_all.py + testy"] -->|"POST multipart<br/>kind=weekly_report<br/>KPI + alerty + PDF"| WH["Webhook bramki<br/>(scenariusz 02, projekt 2)"]
     WH --> RT{Router}
     RT -->|"?mock=invoice / shipment"| MK["Mock API Fakturowni i InPost<br/>(dla scenariusza 01)"]
     RT -->|"kind = weekly_report"| MG["Google Sheets<br/>zakładka Magazyn"] --> AG["Agregator +<br/>potwierdzenie braków"]
