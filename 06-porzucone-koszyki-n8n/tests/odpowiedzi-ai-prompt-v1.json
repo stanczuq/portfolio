@@ -1,0 +1,90 @@
+{
+  "opis": "Odpowiedzi Gemini z pierwszego testu w n8n (6.12.2026, prompt v1) – przed dodaniem węzła Kontrola treści",
+  "przypadki": [
+    {
+      "regula": {
+        "id_koszyka": "KOS-2001",
+        "akcja": "mail_1",
+        "kod_rabatowy": "",
+        "imie": "Anna",
+        "produkty": "Białko Whey 900 g; Shaker 700 ml",
+        "oferta_typ": "brak",
+        "niedostepne_w_koszyku": ""
+      },
+      "output": {
+        "temat": "cześć anno, zapomniałaś o swoich produktach w vitaforge",
+        "tresc": "Cześć Anna,\n\nZauważyliśmy, że w Twoim koszyku w VitaForge zostały dwa produkty: Białko Whey 900 g oraz Shaker 700 ml o łącznej wartości 144 zł.\n\nSą już gotowe, by wesprzeć Twój plan treningowy – białko przyda się na regenerację po wysiłku, a poręczny shaker ułatwi przygotowanie ulubionej odżywki w drodze na siłownię.\n\nJeśli masz jakiekolwiek pytania dotyczące wyboru produktów, po prostu odpowiedz na tę wiadomość – chętnie pomożemy Ci dobrać to, czego potrzebujesz.\n\nTwój koszyk na Ciebie czeka.",
+        "argument": "Wykorzystałem przypomnienie o gotowości produktów do wsparcia celów treningowych oraz możliwość uzyskania pomocy ekspertów w odpowiedzi na maila."
+      },
+      "oczekiwane": "ok"
+    },
+    {
+      "regula": {
+        "id_koszyka": "KOS-2003",
+        "akcja": "mail_2",
+        "kod_rabatowy": "WRACAM10-2003",
+        "imie": "Katarzyna",
+        "produkty": "Białko Whey 2 kg; Omega-3 120 kaps.",
+        "oferta_typ": "rabat_10",
+        "niedostepne_w_koszyku": ""
+      },
+      "output": {
+        "temat": "kasiu, twój koszyk w vitaforge czeka",
+        "tresc": "Cześć Katarzyno,\n\nWidzimy, że Białko Whey 2 kg oraz Omega-3 120 kaps. nadal czeka na Ciebie w koszyku w VitaForge. Białko świetnie sprawdzi się do szybkiej regeneracji po treningu, a kwasy tłuszczowe zadbają o prawidłowe funkcjonowanie organizmu.\n\nChcemy ułatwić Ci decyzję, dlatego przygotowaliśmy specjalny rabat 10% na te zakupy. Użyj kodu WRACAM10-2003 w koszyku. Oferta jest ważna przez kolejne 48 godzin.\n\nWartość Twojego koszyka to teraz 278 zł minus rabat. Dokończ zamówienie i ruszaj na trening!",
+        "argument": "Wykorzystałem spersonalizowany kod rabatowy ważny przez 48 godzin, aby zachęcić klienta do dokończenia zakupów."
+      },
+      "oczekiwane": "szablon"
+    },
+    {
+      "regula": {
+        "id_koszyka": "KOS-2004",
+        "akcja": "mail_2",
+        "kod_rabatowy": "DOSTAWA-2004",
+        "imie": "Piotr",
+        "produkty": "Pas treningowy; Rękawiczki treningowe",
+        "oferta_typ": "darmowa_dostawa",
+        "niedostepne_w_koszyku": ""
+      },
+      "output": {
+        "temat": "piotr, twój sprzęt treningowy czeka w koszyku",
+        "tresc": "Cześć Piotr,\n\nZauważyliśmy, że Twój pas treningowy oraz rękawiczki treningowe nadal czeka w koszyku na wartość 148 zł. Ten zestaw idealnie stabilizuje sylwetkę i poprawia pewność chwytu podczas najcięższych serii na siłowni.\n\nWiemy, jak ważny jest solidny trening, dlatego mamy dla Ciebie darmową dostawę. Użyj kodu DOSTAWA-2004, który jest ważny przez następne 48 godzin, aby sfinalizować zamówienie bez dodatkowych kosztów.\n\nPozdrawiamy,\nEkipa VitaForge",
+        "argument": "Wykorzystałem kod na darmową dostawę ważny przez 48 godzin, aby ułatwić podjęcie decyzji o zakupie."
+      },
+      "oczekiwane": "ok"
+    },
+    {
+      "regula": {
+        "id_koszyka": "KOS-2005",
+        "akcja": "mail_2",
+        "kod_rabatowy": "WRACAM10-2005",
+        "imie": "Tomasz",
+        "produkty": "Białko Whey 2 kg x2; Przedtreningówka 300 g; Cytrulina 300 g",
+        "oferta_typ": "rabat_10",
+        "niedostepne_w_koszyku": ""
+      },
+      "output": {
+        "temat": "tomaszu, twój koszyk w vitaforge czeka",
+        "tresc": "Cześć Tomasz,\n\nWidzimy, że Twoje zapasy w VitaForge – Białko Whey 2 kg x2, przedtreningówka i cytrulina – wciąż czekają na finalizację zamówienia. Białko idealnie sprawdzi się do regeneracji po ciężkiej sesji, a przedtreningówka z cytruliną dadzą Ci solidny zastrzyk energii i wspomogą pompę mięśniową.\n\nWiemy, jak ważne jest trzymanie formy, dlatego przygotowaliśmy specjalny kod rabatowy: WRACAM10-2005. Zapewnia on 10% zniżki na ten koszyk i jest ważny przez 48 godzin.\n\nPozdrawiamy,\nZespół VitaForge",
+        "argument": "Wykorzystałem dedykowany kod rabatowy 10% ważny przez 48 godzin, aby zachęcić do szybszego dokończenia zakupów."
+      },
+      "oczekiwane": "szablon"
+    },
+    {
+      "regula": {
+        "id_koszyka": "KOS-2007",
+        "akcja": "mail_1",
+        "kod_rabatowy": "",
+        "imie": "Łukasz",
+        "produkty": "Kreatyna monohydrat 500 g; Witamina D3 + K2",
+        "oferta_typ": "brak",
+        "niedostepne_w_koszyku": "Kreatyna monohydrat 500 g"
+      },
+      "output": {
+        "temat": "zapomniałeś o swoich produktach w vitaforge",
+        "tresc": "Cześć Łukasz,\n\nwidzimy, że w Twoim koszyku w VitaForge została Witamina D3 + K2, która wspiera codzienną aktywność i regenerację, oraz Kreatyna monohydrat 500 g.\n\nChcemy Cię poinformować, że Kreatyna monohydrat 500 g jest obecnie chwilowo niedostępna. Dam Ci znać od razu, gdy tylko wróci do magazynu.\n\nJeśli masz jakiekolwiek pytania dotyczące wyboru suplementów lub sprzętu treningowego, po prostu odpowiedz na tę wiadomość – chętnie pomogę Ci dobrać coś odpowiedniego do Twojego planu.\n\nPozdrawiamy,\nzespół VitaForge",
+        "argument": "Wykorzystałem informację o statusie niedostępności produktu oraz zaoferowałem pomoc w doborze odpowiednich suplementów."
+      },
+      "oczekiwane": "szablon"
+    }
+  ]
+}

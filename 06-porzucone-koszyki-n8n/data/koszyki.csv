@@ -1,0 +1,13 @@
+id_koszyka,utworzono,imie,email,produkty,sku,wartosc_pln,zgoda_marketingowa,status,etap,ostatni_mail,kod_rabatowy,nr_zamowienia
+KOS-2001,2026-12-06 07:43,Anna,anna@example.com,Białko Whey 900 g; Shaker 700 ml,WHY-900; SHK-700,144.00,tak,porzucony,0,,,
+KOS-2002,2026-12-06 09:13,Marek,marek@example.com,Izolat białka 700 g,ISO-700,149.00,tak,porzucony,0,,,
+KOS-2003,2026-12-05 06:43,Katarzyna,kasia@example.com,Białko Whey 2 kg; Omega-3 120 kaps.,WHY-2K; OMG-120,278.00,tak,porzucony,1,2026-12-05 07:43,,
+KOS-2004,2026-12-05 02:43,Piotr,piotr@example.com,Pas treningowy; Rękawiczki treningowe,BELT; GLOV,148.00,tak,porzucony,1,2026-12-05 03:43,,
+KOS-2005,2026-12-05 03:43,Tomasz,tomasz@example.com,Białko Whey 2 kg x2; Przedtreningówka 300 g; Cytrulina 300 g,WHY-2K; PRE-300; CIT-300,616.00,tak,porzucony,1,2026-12-05 04:43,,
+KOS-2006,2026-12-06 06:43,Ewa,ewa@example.com,Kreatyna monohydrat 500 g,KRE-500,79.00,tak,porzucony,0,,,
+KOS-2007,2026-12-06 04:43,Łukasz,lukasz@example.com,Kreatyna monohydrat 500 g; Witamina D3 + K2,KRE-500; VIT-D3K2,118.00,tak,porzucony,0,,,
+KOS-2008,2026-12-06 05:43,Aleksandra,ola@example.com,Ashwagandha KSM-66,ASHW,55.00,nie,porzucony,0,,,
+KOS-2009,2026-12-01 19:43,Michał,michal@example.com,Kazeina 700 g,KAZ-700,129.00,tak,porzucony,2,2026-12-03 01:43,DOSTAWA-2009,
+KOS-2010,2026-12-04 17:43,Zofia,zofia@example.com,Multiwitamina Active,MULTI,49.00,tak,odzyskany,1,2026-12-04 19:43,,
+KOS-2011,2026-12-05 21:43,Jan,jan@example.com,Taśmy oporowe (zestaw),BAND,69.00,tak,porzucony,1,2026-12-05 23:43,,
+KOS-2012,2026-12-06 02:43,Natalia,natalia@example.com,Białko roślinne 750 g; Bidon 1 l,VEG-750; BOT-1L,144.00,tak,porzucony,1,2026-12-06 03:43,,

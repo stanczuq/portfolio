@@ -1,0 +1,13 @@
+id_koszyka,oczekiwana_akcja
+KOS-2001,mail_1
+KOS-2002,pomin
+KOS-2003,mail_2:rabat_10
+KOS-2004,mail_2:darmowa_dostawa
+KOS-2005,mail_2:rabat_10:vip
+KOS-2006,zamknij:brak_towaru
+KOS-2007,mail_1:niedostepne
+KOS-2008,pomin
+KOS-2009,zamknij:wygasly
+KOS-2010,pomin
+KOS-2011,pomin
+KOS-2012,pomin

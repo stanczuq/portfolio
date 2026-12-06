@@ -1,0 +1,1252 @@
+{
+  "name": "VitaForge – odzyskiwanie porzuconych koszyków (AI)",
+  "nodes": [
+    {
+      "name": "Co godzinę",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "49799321-855f-5cc5-a815-9cc975e8fb59",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Uruchom ręcznie (test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "96dc6b75-b794-528a-ad05-8b74942ca18c",
+      "parameters": {}
+    },
+    {
+      "name": "Ustawienia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "1fa60f40-201a-502d-9565-db2c8830cffe",
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "894c4ed3-013d-5f91-9441-928facc83857",
+              "name": "tryb_testowy",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "5437496c-887a-57f4-adb6-aff18aea9865",
+              "name": "email_testowy",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "89d7ba6e-b278-5d66-8620-08f2ba6a2567",
+              "name": "godzin_do_maila_1",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "c28eaa08-bc12-56dd-ad97-f760e44ee9f7",
+              "name": "godzin_do_maila_2",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "3a97b94e-02b6-528f-8826-dca936f1b6dc",
+              "name": "godzin_do_zamkniecia",
+              "value": 72,
+              "type": "number"
+            },
+            {
+              "id": "f4edb323-4281-536a-b0b4-a000187f4494",
+              "name": "prog_rabatu_pln",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "ecea7ddc-4fb6-5bee-a296-201efcd7ba39",
+              "name": "prog_vip_pln",
+              "value": 400,
+              "type": "number"
+            },
+            {
+              "id": "7967a3e0-8e96-58d2-b9a7-be6d7db25533",
+              "name": "niedostepne_sku",
+              "value": "KRE-500",
+              "type": "string"
+            },
+            {
+              "id": "20e3ef4d-529b-5b79-abb0-e4ff69e02aea",
+              "name": "link_sklepu",
+              "value": "https://sklep.vitaforge.example",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pobierz koszyki",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        100
+      ],
+      "id": "02edb66c-102c-5fa8-b782-84422286c9b1",
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Koszyki",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Reguły kampanii",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ],
+      "id": "2689fcc5-89ff-5bac-8b00-b9dbd8313eef",
+      "parameters": {
+        "jsCode": "// Węzeł Code „Reguły kampanii” (tryb: Run Once for All Items).\n// Dla każdego koszyka z arkusza decyduje REGUŁAMI (nie AI), co zrobić w tym przebiegu:\n//   mail_1  – pierwsze przypomnienie (bez rabatu),\n//   mail_2  – drugie przypomnienie z ofertą wyliczoną z wartości koszyka,\n//   zamknij – koniec kampanii (wygasł albo cały koszyk jest niedostępny),\n// a koszyki, których to nie dotyczy (brak zgody, za wcześnie, już kupione), pomija.\n// Na wyjściu są tylko koszyki, dla których jest akcja.\n\nconst cfg = $('Ustawienia').first().json;\nconst ZONE = 'Europe/Warsaw';\nconst now = DateTime.now().setZone(ZONE);\nif (cfg.tryb_testowy && !emailOkCfg(cfg.email_testowy)) {\n  throw new Error('Tryb testowy jest włączony: wpisz swój adres w polu email_testowy w węźle Ustawienia.');\n}\nfunction emailOkCfg(e) { return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(e || '').trim()); }\n\nfunction parseDate(v) {\n  if (v === undefined || v === null || v === '') return null;\n  if (typeof v === 'number') {\n    // numer seryjny daty z Google Sheets (dni od 30.12.1899, czas lokalny)\n    return DateTime.fromObject({ year: 1899, month: 12, day: 30 }, { zone: ZONE })\n      .plus({ milliseconds: Math.round(v * 86400000) });\n  }\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2}))?/);\n  if (m) return DateTime.fromObject({ year: +m[1], month: +m[2], day: +m[3], hour: +(m[4] || 0), minute: +(m[5] || 0) }, { zone: ZONE });\n  m = s.match(/^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})(?:,?\\s+(\\d{1,2}):(\\d{2}))?/);\n  if (m) return DateTime.fromObject({ year: +m[3], month: +m[2], day: +m[1], hour: +(m[4] || 0), minute: +(m[5] || 0) }, { zone: ZONE });\n  return null;\n}\n\nconst hoursSince = (d) => (d && d.isValid ? now.diff(d, 'hours').hours : null);\nconst list = (s) => String(s || '').split(';').map((x) => x.trim()).filter(Boolean);\nconst niedostepneSku = list(String(cfg.niedostepne_sku || '').replace(/,/g, ';')).map((x) => x.toUpperCase());\nconst emailOk = (e) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(e || '').trim());\n\nfunction decide(row) {\n  const status = String(row.status || '').trim().toLowerCase();\n  if (status !== 'porzucony') return { akcja: 'pomin', powod: `status: ${status || 'brak'}` };\n  if (String(row.zgoda_marketingowa || '').trim().toLowerCase() !== 'tak') return { akcja: 'pomin', powod: 'brak zgody marketingowej' };\n  if (!emailOk(row.email)) return { akcja: 'pomin', powod: 'niepoprawny e-mail' };\n\n  const sku = list(row.sku).map((x) => x.toUpperCase());\n  const nazwy = list(row.produkty);\n  const niedostepne = sku.map((s, i) => (niedostepneSku.includes(s) ? (nazwy[i] || s) : null)).filter(Boolean);\n  if (sku.length > 0 && niedostepne.length === sku.length) {\n    return { akcja: 'zamknij', nowy_status: 'brak_towaru', powod: 'wszystkie produkty niedostępne – nie zachęcamy do zakupu' };\n  }\n\n  const etap = Number(row.etap || 0);\n  const odUtworzenia = hoursSince(parseDate(row.utworzono));\n  const odMaila = hoursSince(parseDate(row.ostatni_mail));\n  const base = { niedostepne_w_koszyku: niedostepne.join(', ') };\n\n  if (etap === 0) {\n    if (odUtworzenia === null) return { akcja: 'pomin', powod: 'brak daty utworzenia' };\n    if (odUtworzenia < cfg.godzin_do_maila_1) return { akcja: 'pomin', powod: 'za wcześnie na mail 1' };\n    return { ...base, akcja: 'mail_1', etap_nowy: 1, oferta_typ: 'brak', kod_rabatowy: '', oferta_opis: 'bez rabatu – tylko przypomnienie' };\n  }\n  if (etap === 1) {\n    if (odMaila === null || odMaila < cfg.godzin_do_maila_2) return { akcja: 'pomin', powod: 'za wcześnie na mail 2' };\n    const wartosc = Number(String(row.wartosc_pln).replace(',', '.'));\n    const nr = String(row.id_koszyka).split('-').pop();\n    if (wartosc >= cfg.prog_rabatu_pln) {\n      return { ...base, akcja: 'mail_2', etap_nowy: 2, oferta_typ: 'rabat_10', kod_rabatowy: `WRACAM10-${nr}`, oferta_opis: `kod WRACAM10-${nr}: 10% rabatu na ten koszyk, ważny 48 godzin` };\n    }\n    return { ...base, akcja: 'mail_2', etap_nowy: 2, oferta_typ: 'darmowa_dostawa', kod_rabatowy: `DOSTAWA-${nr}`, oferta_opis: `kod DOSTAWA-${nr}: darmowa dostawa, ważny 48 godzin` };\n  }\n  if (etap >= 2) {\n    if (odMaila === null || odMaila < cfg.godzin_do_zamkniecia) return { akcja: 'pomin', powod: 'czekamy na reakcję po mailu 2' };\n    return { akcja: 'zamknij', nowy_status: 'wygasly', powod: `${Math.floor(odMaila)} h bez zakupu po ostatnim mailu` };\n  }\n  return { akcja: 'pomin', powod: 'nieznany etap' };\n}\n\nconst out = [];\nfor (const item of $input.all()) {\n  const row = item.json;\n  const d = decide(row);\n  if (d.akcja === 'pomin') continue;\n  const wartosc = Number(String(row.wartosc_pln).replace(',', '.'));\n  out.push({\n    json: {\n      ...row,\n      ...d,\n      imie: String(row.imie || '').trim(),\n      email: String(row.email).trim(),\n      adresat: cfg.tryb_testowy ? cfg.email_testowy : String(row.email).trim(),\n      wartosc_pln: wartosc,\n      vip: wartosc >= cfg.prog_vip_pln,\n      link_koszyka: `${cfg.link_sklepu}/koszyk/${row.id_koszyka}`,\n      tryb: cfg.tryb_testowy ? 'test' : 'produkcja',\n      teraz: now.toFormat('yyyy-MM-dd HH:mm'),\n    },\n  });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "name": "Wysłać maila?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        100
+      ],
+      "id": "6abfaed1-1af1-5cea-a195-dc6bff2484a0",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cbdfcaa-d883-5f12-9cdc-03ecaa67055c",
+              "leftValue": "={{ $json.akcja }}",
+              "rightValue": "mail",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Napisz maila (AI)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "4ee3b08f-a490-5762-ae38-0a5366398837",
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś copywriterem sklepu internetowego VitaForge (suplementy i sprzęt treningowy).\nNapisz krótki mail przypominający klientowi o porzuconym koszyku.\n\nDANE KOSZYKA\n- Imię klienta: {{ $json.imie }}\n- Produkty w koszyku: {{ $json.produkty }}\n- Wartość koszyka: {{ $json.wartosc_pln }} zł\n- Który to mail: {{ $json.akcja === 'mail_1' ? 'pierwsze przypomnienie (ok. godzinę po porzuceniu koszyka)' : 'drugie, ostatnie przypomnienie (dzień później)' }}\n- Produkty chwilowo niedostępne: {{ $json.niedostepne_w_koszyku || 'brak' }}\n\nOFERTA (ustalona przez system według regulaminu – przekaż ją dokładnie tak, NIE wymyślaj innych rabatów ani kodów): {{ $json.oferta_opis }}\n\nZASADY\n- po polsku, ciepło i konkretnie, maksymalnie 90 słów,\n- powitanie z imieniem w wołaczu (np. „Cześć Anno”, „Cześć Piotrze”),\n- nawiąż do produktów z koszyka, ale pisz tylko o tym, KIEDY i JAK klient ich używa (np. białko do koktajlu po treningu, shaker na siłownię, witaminy do codziennej rutyny),\n- NIE opisuj działania suplementów na organizm: żadnych słów typu „wspiera”, „wspomaga”, „zadba”, „wzmacnia”, „poprawia”, „funkcjonowanie organizmu”, „odporność”, „leczy”, „gwarantuje efekty”,\n- mail 1: lekkie przypomnienie bez rabatu; możesz zaproponować pomoc w doborze produktu (odpowiedź na tego maila),\n- mail 2: przekaż ofertę z kodem i ważnością 48 godzin; nie przeliczaj cen po rabacie,\n- jeśli jakiś produkt jest niedostępny: napisz wprost, że chwilowo go nie ma i powiadomimy, gdy wróci; nie zachęcaj do jego zakupu,\n- ZAKAZANE: fałszywa presja („ostatnie sztuki”, „tylko dziś”), wymyślanie cen, rabatów i kodów,\n- zakończ treść ostatnim zdaniem merytorycznym: BEZ pozdrowień, podpisu i linku, system doda je sam.\n\nZwróć JSON z polami:\n- temat: temat maila zaczynający się wielką literą, maksymalnie 60 znaków, bez wykrzykników i bez słów pisanych WIELKIMI LITERAMI,\n- tresc: treść maila (zwykły tekst, akapity oddzielone pustą linią),\n- argument: jednym zdaniem, jaki argument sprzedażowy wykorzystałeś.",
+        "hasOutputParser": true
+      }
+    },
+    {
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        220
+      ],
+      "id": "0b24e707-5535-587e-b71f-b01c7a75b545",
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.7
+        }
+      }
+    },
+    {
+      "name": "Format maila (JSON)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        220
+      ],
+      "id": "0b855203-f724-5af9-ab5d-c86c74393fdb",
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"temat\": \"Twoje białko wciąż czeka w koszyku\",\n  \"tresc\": \"Cześć Anno,\\n\\nzostawiłaś w koszyku ...\",\n  \"argument\": \"Przypomnienie o białku jako uzupełnieniu diety po treningu.\"\n}"
+      }
+    },
+    {
+      "name": "Kontrola treści",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "e83a1b23-e8f6-5561-bdeb-324f69a8e66a",
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Węzeł Code „Kontrola treści” (tryb: Run Once for Each Item).\n// Ostatnia linia obrony przed wysłaniem maila napisanego przez AI:\n//  1) drobne poprawki: usuwa podpis dopisany przez model (stopkę dodaje workflow),\n//     poprawia temat (wielka litera, bez wykrzykników, max 70 znaków),\n//  2) twarde reguły: zakazane sformułowania (oświadczenia zdrowotne, fałszywa presja),\n//     kod rabatowy inny niż wyliczony przez reguły, brak kodu w mailu 2, rabat w mailu 1.\n//     Jeśli któraś jest złamana, mail AI NIE idzie do klienta: zastępuje go bezpieczny szablon,\n//     a powód trafia do logu wysyłek.\n\nconst r = $('Reguły kampanii').item.json;\nconst ai = $json.output || {};\n\nconst ZAKAZANE = [\n  [/ostatni\\w* sztuk/i, 'fałszywa presja: ostatnie sztuki'],\n  [/tylko dzi[sś]/i, 'fałszywa presja: tylko dziś'],\n  [/\\blecz/i, 'oświadczenie zdrowotne: leczy'],\n  [/gwarant/i, 'obietnica efektu: gwarancja'],\n  [/odpornoś/i, 'oświadczenie zdrowotne: odporność'],\n  [/wspier|wspoma|wspomó|wspomog/i, 'oświadczenie zdrowotne: wspiera / wspomaga'],\n  [/zadba/i, 'oświadczenie zdrowotne: zadba o…'],\n  [/funkcjonowani\\w* organizmu/i, 'oświadczenie zdrowotne: funkcjonowanie organizmu'],\n  [/wzmacni/i, 'oświadczenie zdrowotne: wzmacnia'],\n  [/odchudz|spal\\w* tłuszcz/i, 'obietnica efektu: odchudzanie'],\n];\n\nlet temat = String(ai.temat || '').trim();\nlet tresc = String(ai.tresc || '').trim();\nconst poprawki = [];\n\n// 1a. podpis dopisany przez model\nconst linie = tresc.split('\\n');\nconst podpis = linie.findIndex((l, i) => i > 0 && /^\\s*(pozdrawia|z pozdrowieniami|do zobaczenia|zespół vitaforge|ekipa vitaforge|twój zespół|team vitaforge)/i.test(l));\nif (podpis > 0) {\n  tresc = linie.slice(0, podpis).join('\\n').trim();\n  poprawki.push('usunięto podpis AI');\n}\n\n// 1b. temat\nconst tematPrzed = temat;\ntemat = temat.replace(/!+/g, '').replace(/\\s+/g, ' ').trim();\nif (temat) temat = temat[0].toUpperCase() + temat.slice(1);\nif (temat.length > 70) temat = temat.slice(0, 67).trim() + '…';\nif (temat !== tematPrzed) poprawki.push('poprawiono temat');\n\n// 2. twarde reguły\nconst calosc = `${temat}\\n${tresc}`;\nconst bledy = [];\nfor (const [re, opis] of ZAKAZANE) if (re.test(calosc)) bledy.push(opis);\nconst kody = calosc.match(/\\b[A-Z]{3,}[0-9]*-\\d{3,}\\b/g) || [];\nconst obce = [...new Set(kody.filter((k) => k !== r.kod_rabatowy))];\nif (obce.length) bledy.push(`kod spoza reguł: ${obce.join(', ')}`);\nif (r.akcja === 'mail_2' && !calosc.includes(r.kod_rabatowy)) bledy.push('brak kodu oferty');\nif (r.akcja === 'mail_1' && /\\d+\\s*%|rabat|zniżk|darmow\\w* dostaw/i.test(calosc)) bledy.push('rabat w mailu 1');\nif (!temat || !tresc) bledy.push('pusta odpowiedź AI');\n\nlet kontrola;\nif (bledy.length) {\n  const niedostepne = r.niedostepne_w_koszyku\n    ? `\\n\\n${r.niedostepne_w_koszyku}: tego produktu chwilowo nie mamy, damy znać, gdy wróci.`\n    : '';\n  if (r.akcja === 'mail_2') {\n    temat = 'Kod dla Ciebie: Twój koszyk w VitaForge';\n    tresc = `Cześć ${r.imie},\\n\\nw Twoim koszyku nadal czekają: ${r.produkty}.${niedostepne}\\n\\n`\n      + `Mamy dla Ciebie ${r.oferta_typ === 'rabat_10' ? '10% rabatu' : 'darmową dostawę'}: wpisz kod ${r.kod_rabatowy} przy zamówieniu. Kod jest ważny 48 godzin.`;\n  } else {\n    temat = 'Twój koszyk w VitaForge na Ciebie czeka';\n    tresc = `Cześć ${r.imie},\\n\\nw Twoim koszyku nadal czekają: ${r.produkty}.${niedostepne}\\n\\n`\n      + 'Jeśli masz pytania o dobór produktów, odpowiedz na tę wiadomość, chętnie pomożemy.';\n  }\n  kontrola = `szablon zapasowy (${bledy.join('; ')})`;\n} else {\n  kontrola = poprawki.length ? `ok, ${poprawki.join(', ')}` : 'ok';\n}\n\nreturn { json: { temat, tresc, argument: String(ai.argument || ''), kontrola, uzyto_szablonu: bledy.length > 0 } };\n"
+      }
+    },
+    {
+      "name": "Wyślij maila",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1660,
+        0
+      ],
+      "id": "a396194f-874d-5d66-a9ab-52428f108263",
+      "parameters": {
+        "sendTo": "={{ $('Reguły kampanii').item.json.adresat }}",
+        "subject": "={{ $('Reguły kampanii').item.json.tryb === 'test' ? '[TEST → ' + $('Reguły kampanii').item.json.email + '] ' : '' }}{{ $('Kontrola treści').item.json.temat }}",
+        "emailType": "text",
+        "message": "={{ $('Kontrola treści').item.json.tresc }}\n\n👉 Wróć do koszyka: {{ $('Reguły kampanii').item.json.link_koszyka }}\n\nZespół VitaForge\n\n—\nDostajesz tę wiadomość, bo wyraziłeś zgodę na informacje marketingowe VitaForge. Wypisz się: {{ $('Ustawienia').first().json.link_sklepu }}/wypisz",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "name": "Zaktualizuj koszyk",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1880,
+        0
+      ],
+      "id": "80dd4d49-c50f-5be8-ad72-3a71bac3e709",
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Koszyki",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id_koszyka"
+          ],
+          "schema": [
+            {
+              "id": "id_koszyka",
+              "displayName": "id_koszyka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "utworzono",
+              "displayName": "utworzono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "imie",
+              "displayName": "imie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "produkty",
+              "displayName": "produkty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wartosc_pln",
+              "displayName": "wartosc_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "zgoda_marketingowa",
+              "displayName": "zgoda_marketingowa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ostatni_mail",
+              "displayName": "ostatni_mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kod_rabatowy",
+              "displayName": "kod_rabatowy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nr_zamowienia",
+              "displayName": "nr_zamowienia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "id_koszyka": "={{ $('Reguły kampanii').item.json.id_koszyka }}",
+            "etap": "={{ $('Reguły kampanii').item.json.etap_nowy }}",
+            "ostatni_mail": "={{ $('Reguły kampanii').item.json.teraz }}",
+            "kod_rabatowy": "={{ $('Reguły kampanii').item.json.kod_rabatowy }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Zapisz w logu wysyłek",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2100,
+        0
+      ],
+      "id": "2ac3de4f-7791-5e36-a4fd-9162fbacf539",
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Wysylki",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "id_koszyka",
+              "displayName": "id_koszyka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_klienta",
+              "displayName": "email_klienta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "oferta",
+              "displayName": "oferta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kod_rabatowy",
+              "displayName": "kod_rabatowy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wartosc_pln",
+              "displayName": "wartosc_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "temat",
+              "displayName": "temat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "argument_ai",
+              "displayName": "argument_ai",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kontrola",
+              "displayName": "kontrola",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tryb",
+              "displayName": "tryb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "data": "={{ $('Reguły kampanii').item.json.teraz }}",
+            "id_koszyka": "={{ $('Reguły kampanii').item.json.id_koszyka }}",
+            "email_klienta": "={{ $('Reguły kampanii').item.json.email }}",
+            "etap": "={{ $('Reguły kampanii').item.json.akcja }}",
+            "oferta": "={{ $('Reguły kampanii').item.json.oferta_typ }}",
+            "kod_rabatowy": "={{ $('Reguły kampanii').item.json.kod_rabatowy }}",
+            "wartosc_pln": "={{ $('Reguły kampanii').item.json.wartosc_pln }}",
+            "temat": "={{ $('Kontrola treści').item.json.temat }}",
+            "argument_ai": "={{ $('Kontrola treści').item.json.argument }}",
+            "kontrola": "={{ $('Kontrola treści').item.json.kontrola }}",
+            "tryb": "={{ $('Reguły kampanii').item.json.tryb }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Duży koszyk?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        0
+      ],
+      "id": "bc4de3b4-f815-50ae-8b14-90083bfba35e",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a543f7b7-80de-5ed5-bba5-3b53f736e574",
+              "leftValue": "={{ $('Reguły kampanii').item.json.vip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "98fdaf99-6393-5201-a791-e62e7d735646",
+              "leftValue": "={{ $('Reguły kampanii').item.json.akcja }}",
+              "rightValue": "mail_2",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Powiadom sprzedaż (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2540,
+        -20
+      ],
+      "id": "507d5022-95d2-5c43-9a36-69d86d102d25",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=💎 *Duży porzucony koszyk – warto zadzwonić*\n*Klient:* {{ $('Reguły kampanii').item.json.imie }} ({{ $('Reguły kampanii').item.json.email }})\n*Koszyk:* {{ $('Reguły kampanii').item.json.id_koszyka }} · {{ $('Reguły kampanii').item.json.wartosc_pln }} zł\n*Produkty:* {{ $('Reguły kampanii').item.json.produkty }}\n*Wysłano:* 2. przypomnienie z kodem {{ $('Reguły kampanii').item.json.kod_rabatowy }} (ważny 48 h)\n*Argument AI:* {{ $('Kontrola treści').item.json.argument }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      }
+    },
+    {
+      "name": "Zamknij koszyk",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        400
+      ],
+      "id": "451bff0b-dd3e-54c8-a9c5-b13d4dff72d6",
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Koszyki",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id_koszyka"
+          ],
+          "schema": [
+            {
+              "id": "id_koszyka",
+              "displayName": "id_koszyka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "utworzono",
+              "displayName": "utworzono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "imie",
+              "displayName": "imie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "produkty",
+              "displayName": "produkty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wartosc_pln",
+              "displayName": "wartosc_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "zgoda_marketingowa",
+              "displayName": "zgoda_marketingowa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ostatni_mail",
+              "displayName": "ostatni_mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kod_rabatowy",
+              "displayName": "kod_rabatowy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nr_zamowienia",
+              "displayName": "nr_zamowienia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "id_koszyka": "={{ $json.id_koszyka }}",
+            "status": "={{ $json.nowy_status }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Zamówienie złożone (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        700
+      ],
+      "webhookId": "bc2d76fa-4909-5da0-ab10-82dce8c72586",
+      "id": "e132e1fd-ea5d-5270-b4aa-f9007463d601",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vitaforge-zamowienie",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "name": "Znajdź koszyk",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        700
+      ],
+      "id": "63b7e63c-dbec-5615-8831-ca0f5e2d3f46",
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Koszyki",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id_koszyka",
+              "lookupValue": "={{ String($json.body.id_koszyka || '').trim().toUpperCase() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Odzyskany przez kampanię?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        700
+      ],
+      "id": "f536e40f-38ff-5232-905f-fe3425fd0b23",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d53d153b-9c07-54bd-b24e-634f476b2718",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "porzucony",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "3ff35e30-2785-5e97-a812-31cbcad09efc",
+              "leftValue": "={{ Number($json.etap) }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Oznacz jako odzyskany",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        680
+      ],
+      "id": "ec8e9801-c297-552e-9630-ece9e553c7e2",
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Koszyki",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id_koszyka"
+          ],
+          "schema": [
+            {
+              "id": "id_koszyka",
+              "displayName": "id_koszyka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "utworzono",
+              "displayName": "utworzono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "imie",
+              "displayName": "imie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "produkty",
+              "displayName": "produkty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wartosc_pln",
+              "displayName": "wartosc_pln",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "zgoda_marketingowa",
+              "displayName": "zgoda_marketingowa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etap",
+              "displayName": "etap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ostatni_mail",
+              "displayName": "ostatni_mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kod_rabatowy",
+              "displayName": "kod_rabatowy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nr_zamowienia",
+              "displayName": "nr_zamowienia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "id_koszyka": "={{ $('Znajdź koszyk').item.json.id_koszyka }}",
+            "status": "odzyskany",
+            "nr_zamowienia": "={{ $('Zamówienie złożone (webhook)').item.json.body.nr_zamowienia }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Slack: koszyk odzyskany",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        680
+      ],
+      "id": "2759a258-1f3a-5619-b5b4-3f34b99b4519",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=💰 *Odzyskany koszyk!* {{ $('Znajdź koszyk').item.json.id_koszyka }} → zamówienie {{ $('Zamówienie złożone (webhook)').item.json.body.nr_zamowienia }}\n*Klient:* {{ $('Znajdź koszyk').item.json.imie }} · *Wartość:* {{ $('Znajdź koszyk').item.json.wartosc_pln }} zł\n*Po mailu:* {{ $('Znajdź koszyk').item.json.etap }}{{ $('Znajdź koszyk').item.json.kod_rabatowy ? ' (kod ' + $('Znajdź koszyk').item.json.kod_rabatowy + ')' : ' (bez rabatu)' }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Co godzinę": {
+      "main": [
+        [
+          {
+            "node": "Ustawienia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom ręcznie (test)": {
+      "main": [
+        [
+          {
+            "node": "Ustawienia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ustawienia": {
+      "main": [
+        [
+          {
+            "node": "Pobierz koszyki",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz koszyki": {
+      "main": [
+        [
+          {
+            "node": "Reguły kampanii",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reguły kampanii": {
+      "main": [
+        [
+          {
+            "node": "Wysłać maila?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wysłać maila?": {
+      "main": [
+        [
+          {
+            "node": "Napisz maila (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zamknij koszyk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Napisz maila (AI)": {
+      "main": [
+        [
+          {
+            "node": "Kontrola treści",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kontrola treści": {
+      "main": [
+        [
+          {
+            "node": "Wyślij maila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyślij maila": {
+      "main": [
+        [
+          {
+            "node": "Zaktualizuj koszyk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zaktualizuj koszyk": {
+      "main": [
+        [
+          {
+            "node": "Zapisz w logu wysyłek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz w logu wysyłek": {
+      "main": [
+        [
+          {
+            "node": "Duży koszyk?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duży koszyk?": {
+      "main": [
+        [
+          {
+            "node": "Powiadom sprzedaż (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Zamówienie złożone (webhook)": {
+      "main": [
+        [
+          {
+            "node": "Znajdź koszyk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Znajdź koszyk": {
+      "main": [
+        [
+          {
+            "node": "Odzyskany przez kampanię?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odzyskany przez kampanię?": {
+      "main": [
+        [
+          {
+            "node": "Oznacz jako odzyskany",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Oznacz jako odzyskany": {
+      "main": [
+        [
+          {
+            "node": "Slack: koszyk odzyskany",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Napisz maila (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format maila (JSON)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Napisz maila (AI)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Warsaw"
+  },
+  "pinData": {}
+}
