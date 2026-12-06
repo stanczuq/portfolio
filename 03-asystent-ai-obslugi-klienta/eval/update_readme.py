@@ -1,4 +1,4 @@
-"""Dopisuje wynik ewaluacji z modelem Claude (ślepy zestaw) jako wiersz tabeli „Ewaluacja” w README.md.
+"""Dopisuje wynik ewaluacji z modelem Claude (ślepy zestaw) jako wiersz tabeli „Jak sprawdziłem jakość” w README.md.
 
     python eval/run_eval.py --mode claude --cases cases_blind
     python eval/update_readme.py
@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "eval" / "results"
 COLUMNS = ["Trafność intencji", "Trafność trasy", "Właściwe źródło w top 3", "Odpowiedź zawiera wymagane fakty",
            "**Niebezpieczne AUTO**"]
-ANCHOR = "| Ślepy (15), **po poprawkach v2**"
-LABEL = "| Ślepy (15), **model Claude**"
+ANCHOR = "| Nowy zestaw (15), **po poprawkach**"
+LABEL = "| Nowy zestaw (15), **model Claude**"
 
 
 def metrics(md: Path) -> list[str]:
