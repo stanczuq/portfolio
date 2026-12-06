@@ -2,7 +2,7 @@
 
 ## Do CV (sekcja „Projekty”)
 
-**Dashboard sprzedażowy z automatycznym raportem tygodniowym | Python, pandas, Make, GitHub Actions**
+**Cotygodniowy raport sprzedaży z dashboardem | Python, pandas, Make, GitHub Actions**
 - Zaprojektowałem pipeline ETL łączący dane z 3 kanałów sprzedaży (sklep WWW, Allegro, Amazon) i 4 platform reklamowych. Czyści ~24 tys. wierszy (duplikaty, formaty dat, zamówienia testowe, przecinki dziesiętne) i przy każdym uruchomieniu tworzy raport jakości danych.
 - Zdefiniowałem KPI pod decyzje biznesowe: marża po prowizjach, po logistyce i po reklamie (CM1/CM3), MER, zwroty, retencja. Definicje są w jednym module, a test automatyczny pilnuje, że dashboard i raport pokazują te same liczby.
 - Zaprojektowałem alerty (spadek kanału, brak towaru, niski MER) i sprawdziłem je testem wstecznym na całym roku. Zmiana punktu odniesienia z poprzedniego tygodnia na średnią z 4 tygodni oraz probabilistyczne wykrywanie braków towaru zmniejszyły liczbę fałszywych alertów krytycznych z 16 do 1 rocznie.

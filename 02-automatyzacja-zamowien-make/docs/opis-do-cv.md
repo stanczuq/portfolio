@@ -2,7 +2,7 @@
 
 ## Do CV (sekcja „Projekty”)
 
-**Automatyzacja obsługi zamówień e-commerce | Make, REST API, Google Sheets, Python**
+**Automatyczna obsługa zamówień w Make | Make, REST API, Google Sheets, Python**
 - Zaprojektowałem i zbudowałem w Make proces od zamówienia do wysyłki (29 modułów, 5 tras): walidacja danych klienta, ocena ryzyka, kontrola magazynu, faktura (Fakturownia API), przesyłka (InPost ShipX API) i komunikacja z klientem.
 - Wdrożyłem punktowy model ryzyka (6 sygnałów, m.in. jednorazowy e-mail, pobranie przy wysokiej kwocie, hurtowe ilości), który wstrzymuje podejrzane zamówienia do decyzji człowieka z alertem na Slacku.
 - Zabezpieczyłem proces przed typowymi awariami: idempotencja przez data store (ponowienia webhooków), przetwarzanie sekwencyjne, ponowienia wywołań API i zdejmowanie stanu dopiero po sukcesie.
