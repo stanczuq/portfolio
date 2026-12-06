@@ -1,0 +1,6 @@
+data,id_koszyka,email_klienta,etap,oferta,kod_rabatowy,wartosc_pln,temat,argument_ai,kontrola,tryb
+2026-12-06 09:41,KOS-2001,anna@example.com,mail_1,brak,,144,Twoje zamówienie w VitaForge czeka,Wykorzystałem przypomnienie o kompletcie produktów ułatwiających przygotowanie posiłku potreningowego oraz zaoferowałem pomoc w doborze.,ok,test
+2026-12-06 09:41,KOS-2003,kasia@example.com,mail_2,rabat_10,WRACAM10-2003,278,"Kasiu, wrócisz do swoich produktów w VitaForge?","Wykorzystałem spersonalizowany kod rabatowy o ograniczonym czasie ważności, który ułatwia domknięcie porzuconego koszyka.",ok,test
+2026-12-06 09:41,KOS-2004,piotr@example.com,mail_2,darmowa_dostawa,DOSTAWA-2004,148,"Piotrze, Twój sprzęt treningowy czeka w koszyku","Wykorzystałem darmową dostawę na konkretny kod ważny przez 48 godzin, aby ułatwić sfinalizowanie transakcji.",ok,test
+2026-12-06 09:41,KOS-2005,tomasz@example.com,mail_2,rabat_10,WRACAM10-2005,616,Twój koszyk w VitaForge czeka z rabatem,"Wykorzystałem dedykowany kod rabatowy ważny przez określony czas, aby ułatwić powrót do porzuconego koszyka.",ok,test
+2026-12-06 09:41,KOS-2007,lukasz@example.com,mail_1,brak,,118,Twoje produkty w koszyku VitaForge,Przypomnienie o zawartości koszyka i oferowanie pomocy w doborze produktów.,ok,test

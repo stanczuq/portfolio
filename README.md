@@ -1,6 +1,6 @@
 # Portfolio · Patryk Stańczuk
 
-**Automatyzacja procesów i AI w e-commerce.** Cztery projekty dla jednego (fikcyjnego) sklepu z suplementami **VitaForge**, w Make, n8n i Pythonie.
+**Automatyzacja procesów i AI w e-commerce.** Pięć projektów dla jednego (fikcyjnego) sklepu z suplementami **VitaForge**, w Make, n8n i Pythonie.
 
 🌐 **Strona portfolio z demami na żywo: https://stanczuq.github.io/portfolio/**
 
@@ -10,6 +10,7 @@
 | 02 | [Automatyzacja zamówień w Make](02-automatyzacja-zamowien-make) | Jak obsłużyć każde zamówienie od webhooka do paczki bez ręcznej pracy? | Make, REST API, Google Sheets, Gmail, Slack, Python | [opis i blueprinty](02-automatyzacja-zamowien-make) |
 | 03 | [Asystent AI obsługi klienta](03-asystent-ai-obslugi-klienta) | Jak odpowiadać klientom od razu, ale bez ryzyka? | RAG, guardrails, ewaluacja, FastAPI, Make; gotowy silnik Claude API | [czat](https://stanczuq.github.io/portfolio/03-asystent-ai-obslugi-klienta/web/) |
 | 05 | [Zwroty i reklamacje z AI w n8n](05-zwroty-reklamacje-n8n) | Jak odpowiedzieć na każde zgłoszenie zwrotu w kilka sekund, zgodnie z regulaminem? | n8n (self-hosted), Gemini API, Google Sheets, Gmail, Slack | [opis i workflow](05-zwroty-reklamacje-n8n) |
+| 06 | [Porzucone koszyki z AI w n8n](06-porzucone-koszyki-n8n) | Jak odzyskać porzucone koszyki bez rozdawania rabatów wszystkim i bez ryzykownych obietnic AI? | n8n (self-hosted), Gemini API, kontrola treści, webhook, Google Sheets, Gmail, Slack | [opis i workflow](06-porzucone-koszyki-n8n) |
 
 Projekty 01–03 korzystają z tych samych danych: ten sam katalog produktów, wyprzedana kreatyna `KRE-500`, która w projekcie 1 wywołuje alert braku towaru na Allegro,
 w projekcie 2 kieruje zamówienie na trasę „brak towaru” (a bramka webhooków z projektu 2 potwierdza alert z raportu stanem magazynu, zanim raport trafi na maila i Slacka), a w projekcie 3 asystent odpowiada klientowi, kiedy wróci na stan.
@@ -39,4 +40,4 @@ Wymagany Python 3.10+. Szczegóły w README każdego projektu.
 
 **Patryk Stańczuk** · [github.com/Stanczuq](https://github.com/Stanczuq) · Make Foundation L1–L3 · studia: AI w biznesie
 
-<sub>English: four portfolio projects for a fictional e-commerce store: a sales dashboard with an automated weekly report, end-to-end order automation in Make, an AI customer-service assistant with guardrails and evaluation, and an n8n returns-and-complaints workflow with Gemini. Each project's README ends with an English summary.</sub>
+<sub>English: five portfolio projects for a fictional e-commerce store: a sales dashboard with an automated weekly report, end-to-end order automation in Make, an AI customer-service assistant with guardrails and evaluation, an n8n returns-and-complaints workflow with Gemini, and an n8n abandoned-cart recovery campaign with AI-written emails checked before sending. Each project's README ends with an English summary.</sub>

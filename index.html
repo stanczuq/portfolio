@@ -75,7 +75,7 @@
   <div class="wrap">
     <div class="eyebrow">Portfolio · automatyzacja procesów i AI w e-commerce</div>
     <h1>Patryk Stańczuk</h1>
-    <p class="lead">Buduję automatyzacje, które zdejmują z ludzi powtarzalną pracę w sklepach internetowych: raportowanie, obsługę zamówień, zwroty i odpowiadanie klientom. Make, n8n, Python, API i modele językowe, zawsze z jasnym miejscem na decyzję człowieka.</p>
+    <p class="lead">Buduję automatyzacje, które zdejmują z ludzi powtarzalną pracę w sklepach internetowych: raportowanie, obsługę zamówień, zwroty, odzyskiwanie porzuconych koszyków i odpowiadanie klientom. Make, n8n, Python, API i modele językowe, zawsze z jasnym miejscem na decyzję człowieka.</p>
     <div class="who">
       <a href="https://github.com/Stanczuq">github.com/Stanczuq</a>
       <span>Polska · praca zdalna / hybrydowa</span>
@@ -87,7 +87,7 @@
       <div><b>02 · Operacje</b><span>Jak obsłużyć każde zamówienie?</span></div>
       <div><b>03 · Klient</b><span>Jak odpowiedzieć od razu i bezpiecznie?</span></div>
     </div>
-    <p class="en">Projects for one fictional supplements store, <b>VitaForge</b>: a sales dashboard with an automated weekly report, end-to-end order automation in Make, an AI customer-service assistant with guardrails and evaluation, and an n8n returns workflow with Gemini. English summaries are at the bottom of each project's README.</p>
+    <p class="en">Projects for one fictional supplements store, <b>VitaForge</b>: a sales dashboard with an automated weekly report, end-to-end order automation in Make, an AI customer-service assistant with guardrails and evaluation, an n8n returns workflow with Gemini, and an n8n abandoned-cart recovery campaign with AI-written emails and a content check. English summaries are at the bottom of each project's README.</p>
   </div>
 </header>
 
@@ -251,6 +251,35 @@
       <a class="btn" href="https://github.com/Stanczuq/portfolio/blob/main/05-zwroty-reklamacje-n8n/workflow/vitaforge-zwroty-reklamacje.json">Plik workflow do importu</a>
     </div>
     <p class="note">Workflow działa na n8n uruchomionym lokalnie, więc nie ma publicznego dema. W README są zrzuty, log z testów i przykładowa odpowiedź wygenerowana przez AI.</p>
+  </div>
+</section>
+
+<section class="p" id="koszyki-n8n">
+  <div class="wrap">
+    <div class="num">06</div>
+    <h2>Odzyskiwanie porzuconych koszyków z AI w n8n</h2>
+    <p class="one">Co godzinę workflow sprawdza porzucone koszyki i wysyła maksymalnie dwa przypomnienia. Kto dostaje maila, kiedy i z jakim rabatem, decydują reguły. AI pisze treść pod produkty w koszyku, kontrola treści zatrzymuje to, czego sklep nie może obiecać, a webhook ze sklepu liczy odzyskaną sprzedaż.</p>
+    <div class="grid">
+      <figure class="shot" style="margin:0">
+        <img src="06-porzucone-koszyki-n8n/docs/screenshots/01-workflow.png" alt="Workflow n8n: harmonogram, arkusz, reguły kampanii, Gemini, kontrola treści, Gmail, arkusz, Slack i webhook odzyskania" loading="lazy">
+        <figcaption>Workflow w n8n po przebiegu testowym: 12 koszyków, 5 maili, 2 zamknięte kampanie</figcaption>
+      </figure>
+      <div>
+        <div class="block"><h3>Decyzje, które robią różnicę</h3>
+          <ul class="res">
+            <li>AI nie ustala rabatów: kod liczy ofertę z wartości koszyka (10% od 200 zł, poniżej darmowa dostawa), model pisze treść</li>
+            <li>kontrola treści po AI: w pierwszym teście <b>3 z 5</b> maili miały oświadczenia zdrowotne mimo zakazu w promptcie; po poprawce <b>5/5</b> przechodzi</li>
+            <li>bez maili przy braku zgody i przy wyprzedanym towarze, maks. 2 wiadomości, stopka z wypisem</li>
+            <li>webhook przypisuje zakup kampanii tylko, gdy klient dostał wcześniej mail; <b>35 testów</b>, koszt <b>0 zł</b></li>
+          </ul></div>
+        <div class="tags"><span>n8n (self-hosted)</span><span>Gemini API</span><span>Structured output</span><span>Guardrails</span><span>Webhook</span><span>Google Sheets</span><span>Gmail</span><span>Slack</span><span>JavaScript</span></div>
+      </div>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/Stanczuq/portfolio/tree/main/06-porzucone-koszyki-n8n">Opis, workflow i wyniki testów</a>
+      <a class="btn" href="https://github.com/Stanczuq/portfolio/blob/main/06-porzucone-koszyki-n8n/workflow/vitaforge-porzucone-koszyki.json">Plik workflow do importu</a>
+    </div>
+    <p class="note">Workflow działa na n8n uruchomionym lokalnie, więc nie ma publicznego dema. W README są zrzuty, przebiegi testowe z wnioskami i prawdziwe maile wygenerowane przez AI.</p>
   </div>
 </section>
 
