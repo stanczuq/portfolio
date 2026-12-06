@@ -1,0 +1,21 @@
+nr_zamowienia,data_zamowienia,data_dostawy,imie_nazwisko,email,produkty,kwota_pln,status
+VF-1001,2026-12-01,2026-12-03,Anna Kowalska,anna@example.com,Białko WPC 900g wanilia,119.99,dostarczone
+VF-1002,2026-11-30,2026-12-02,Marek Nowak,marek@example.com,Kreatyna monohydrat 500g + Shaker 700ml,104.98,dostarczone
+VF-1003,2026-11-28,2026-12-01,Katarzyna Wiśniewska,kasia@example.com,Gumy oporowe zestaw 5 szt.,79.00,dostarczone
+VF-1004,2026-11-27,2026-11-29,Piotr Zieliński,piotr@example.com,Pas treningowy skórzany L,189.00,dostarczone
+VF-1005,2026-11-26,2026-11-28,Magdalena Wójcik,magda@example.com,Omega-3 120 kaps. + Witamina D3+K2,94.98,dostarczone
+VF-1006,2026-11-25,2026-11-27,Tomasz Kamiński,tomek@example.com,Białko WPI 700g czekolada,149.99,dostarczone
+VF-1007,2026-11-24,2026-11-26,Joanna Lewandowska,joanna@example.com,Mata do ćwiczeń 10mm,89.00,dostarczone
+VF-1008,2026-11-23,2026-11-25,Michał Dąbrowski,michal@example.com,Hantle regulowane 2x10kg,299.00,dostarczone
+VF-1009,2026-11-22,2026-11-24,Agnieszka Szymańska,aga@example.com,Przedtreningówka 300g owoce leśne,99.99,dostarczone
+VF-1010,2026-11-21,2026-11-23,Krzysztof Woźniak,krzysztof@example.com,Rękawiczki treningowe M + Shaker 700ml,74.98,dostarczone
+VF-1011,2026-11-20,2026-11-22,Ewa Kozłowska,ewa@example.com,Kreatyna monohydrat 500g,69.99,dostarczone
+VF-1012,2026-11-19,2026-11-21,Paweł Jankowski,pawel@example.com,Białko WPC 2kg truskawka,229.99,dostarczone
+VF-1013,2026-11-10,2026-11-12,Monika Mazur,monika@example.com,Witamina D3+K2 + Magnez 120 tabl.,64.98,dostarczone
+VF-1014,2026-11-05,2026-11-07,Adam Krawczyk,adam@example.com,Pas treningowy skórzany M,189.00,dostarczone
+VF-1015,2026-10-28,2026-10-30,Natalia Piotrowska,natalia@example.com,Gumy oporowe zestaw 5 szt. + Mata do ćwiczeń 10mm,168.00,dostarczone
+VF-1016,2026-10-20,2026-10-22,Łukasz Grabowski,lukasz@example.com,Hantle regulowane 2x10kg,299.00,dostarczone
+VF-1017,2026-10-15,2026-10-17,Karolina Pawłowska,karolina@example.com,Białko WPI 700g wanilia,149.99,dostarczone
+VF-1018,2026-10-02,2026-10-04,Jakub Michalski,jakub@example.com,Przedtreningówka 300g cytryna + Shaker 700ml,134.98,dostarczone
+VF-1019,2026-12-04,,Weronika Król,weronika@example.com,Omega-3 120 kaps.,59.99,w drodze
+VF-1020,2026-12-05,,Bartosz Wieczorek,bartek@example.com,Kreatyna monohydrat 500g + Białko WPC 900g czekolada,189.98,w drodze

@@ -75,7 +75,7 @@
   <div class="wrap">
     <div class="eyebrow">Portfolio · automatyzacja procesów i AI w e-commerce</div>
     <h1>Patryk Stańczuk</h1>
-    <p class="lead">Buduję automatyzacje, które zdejmują z ludzi powtarzalną pracę w sklepach internetowych: raportowanie, obsługę zamówień i odpowiadanie klientom. Make, Python, API i modele językowe, zawsze z jasnym miejscem na decyzję człowieka.</p>
+    <p class="lead">Buduję automatyzacje, które zdejmują z ludzi powtarzalną pracę w sklepach internetowych: raportowanie, obsługę zamówień, zwroty i odpowiadanie klientom. Make, n8n, Python, API i modele językowe, zawsze z jasnym miejscem na decyzję człowieka.</p>
     <div class="who">
       <a href="https://github.com/Stanczuq">github.com/Stanczuq</a>
       <span>Polska · praca zdalna / hybrydowa</span>
@@ -87,7 +87,7 @@
       <div><b>02 · Operacje</b><span>Jak obsłużyć każde zamówienie?</span></div>
       <div><b>03 · Klient</b><span>Jak odpowiedzieć od razu i bezpiecznie?</span></div>
     </div>
-    <p class="en">Three connected projects for one fictional supplements store, <b>VitaForge</b>: a sales dashboard with an automated weekly report, end-to-end order automation in Make, and an AI customer-service assistant with guardrails and evaluation. English summaries are at the bottom of each project's README.</p>
+    <p class="en">Projects for one fictional supplements store, <b>VitaForge</b>: a sales dashboard with an automated weekly report, end-to-end order automation in Make, an AI customer-service assistant with guardrails and evaluation, and an n8n returns workflow with Gemini. English summaries are at the bottom of each project's README.</p>
   </div>
 </header>
 
@@ -222,6 +222,35 @@
       <a class="btn" href="https://github.com/Forgeproapp/Aplikacja-treningowa-FORGE">Kod źródłowy</a>
     </div>
     <p class="note">Najlepiej na telefonie: „Dodaj do ekranu głównego” instaluje ją jako aplikację. Bez logowania dane zostają tylko w przeglądarce.</p>
+  </div>
+</section>
+
+<section class="p" id="zwroty-n8n">
+  <div class="wrap">
+    <div class="num">05</div>
+    <h2>Zwroty i reklamacje z AI w n8n</h2>
+    <p class="one">Klient wypełnia formularz, a po kilku sekundach dostaje odpowiedź mailem. O przyjęciu zwrotu decydują reguły regulaminu, AI ocenia zgłoszenie i pisze wiadomość, a reklamacje i zdenerwowani klienci trafiają do zespołu na Slacku.</p>
+    <div class="grid">
+      <figure class="shot" style="margin:0">
+        <img src="05-zwroty-reklamacje-n8n/docs/screenshots/01-workflow.png" alt="Workflow n8n: formularz, arkusz, reguły, Gemini, Gmail, log, Slack" loading="lazy">
+        <figcaption>Workflow w n8n po przetworzeniu reklamacji (wszystkie kroki zakończone sukcesem)</figcaption>
+      </figure>
+      <div>
+        <div class="block"><h3>Decyzje, które robią różnicę</h3>
+          <ul class="res">
+            <li>AI nie decyduje o zwrocie: termin 14 dni i ścieżkę (5 wariantów) liczy kod, model pisze treść</li>
+            <li>odpowiedź AI w ustrukturyzowanym JSON: kategoria, sentyment, priorytet, podsumowanie</li>
+            <li>na Slacka trafiają tylko reklamacje i sprawy o wysokim priorytecie</li>
+            <li><b>5/5 ścieżek</b> przetestowanych, odpowiedź w 5–10 s, koszt <b>0 zł</b></li>
+          </ul></div>
+        <div class="tags"><span>n8n (self-hosted)</span><span>Docker</span><span>Gemini API</span><span>Structured output</span><span>Google Sheets</span><span>Gmail</span><span>Slack</span><span>JavaScript</span></div>
+      </div>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/Stanczuq/portfolio/tree/main/05-zwroty-reklamacje-n8n">Opis, workflow i wyniki testów</a>
+      <a class="btn" href="https://github.com/Stanczuq/portfolio/blob/main/05-zwroty-reklamacje-n8n/workflow/vitaforge-zwroty-reklamacje.json">Plik workflow do importu</a>
+    </div>
+    <p class="note">Workflow działa na n8n uruchomionym lokalnie, więc nie ma publicznego dema. W README są zrzuty, log z testów i przykładowa odpowiedź wygenerowana przez AI.</p>
   </div>
 </section>
 

@@ -1,0 +1,492 @@
+{
+  "name": "VitaForge – Zwroty i reklamacje z AI",
+  "nodes": [
+    {
+      "id": "100dc246-b8a7-4c9b-9bbf-f3a9d35541f1",
+      "name": "Formularz zgłoszenia",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "b238b52f-9b84-47b9-8867-da0a653b7596",
+      "parameters": {
+        "formTitle": "VitaForge – zwroty i reklamacje",
+        "formDescription": "Wypełnij formularz, a odpowiedź wyślemy na Twój adres e-mail.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Imię i nazwisko",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Numer zamówienia",
+              "placeholder": "np. VF-1001",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Typ zgłoszenia",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Zwrot"
+                  },
+                  {
+                    "option": "Reklamacja"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Opis problemu",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5b9601e2-7944-4677-9d9b-fa6819c20050",
+      "name": "Znajdź zamówienie",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Zamowienia",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "nr_zamowienia",
+              "lookupValue": "={{ $json['Numer zamówienia'].trim().toUpperCase() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "acc4bebc-9ee9-490a-a7ec-62e404d8469d",
+      "name": "Sprawdź termin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Łączy dane z formularza i z arkusza, liczy dni od dostawy\n// i na podstawie REGUŁ (nie AI) wybiera ścieżkę obsługi.\nconst form = $('Formularz zgłoszenia').first().json;\nconst order = $input.first().json || {};\nconst found = !!order.nr_zamowienia;\n\nfunction parseDate(v) {\n  if (v === undefined || v === null || v === '') return null;\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * 86400000);\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));\n  m = s.match(/^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})/);\n  if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));\n  const d = new Date(s);\n  return isNaN(d) ? null : d;\n}\n\nconst typ = form['Typ zgłoszenia'];\nconst dostawa = found ? parseDate(order.data_dostawy) : null;\nconst now = new Date();\nconst today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());\nconst dni = dostawa ? Math.floor((today - dostawa.getTime()) / 86400000) : null;\n\nlet sciezka, decyzja;\nif (!found) {\n  sciezka = 'brak_zamowienia';\n  decyzja = 'Nie znaleziono zamówienia – prośba o poprawny numer';\n} else if (!dostawa) {\n  sciezka = 'nie_dostarczone';\n  decyzja = 'Zamówienie jeszcze w drodze – zgłoszenie po otrzymaniu paczki';\n} else if (typ === 'Zwrot' && dni <= 14) {\n  sciezka = 'zwrot_akceptacja';\n  decyzja = 'Zwrot przyjęty automatycznie (w terminie 14 dni)';\n} else if (typ === 'Zwrot') {\n  sciezka = 'zwrot_po_terminie';\n  decyzja = 'Zwrot odrzucony – minął 14-dniowy termin';\n} else {\n  sciezka = 'reklamacja';\n  decyzja = 'Reklamacja przekazana do rozpatrzenia przez zespół';\n}\n\nreturn [{\n  json: {\n    data_zgloszenia: new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Warsaw' }).slice(0, 16),\n    imie_nazwisko: form['Imię i nazwisko'],\n    imie: String(form['Imię i nazwisko'] || '').trim().split(' ')[0],\n    email: form['Email'],\n    nr_zamowienia: String(form['Numer zamówienia'] || '').trim().toUpperCase(),\n    typ,\n    opis: form['Opis problemu'],\n    zamowienie_znalezione: found,\n    produkty: found ? order.produkty : 'brak danych',\n    dni_od_dostawy: dni,\n    sciezka,\n    decyzja,\n  }\n}];"
+      }
+    },
+    {
+      "id": "5d2e6b9a-7a9c-41ce-a28c-331a4f2efb28",
+      "name": "Analiza AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Jesteś asystentem obsługi klienta sklepu internetowego VitaForge (suplementy i sprzęt treningowy).\nPrzeanalizuj zgłoszenie klienta i napisz do niego odpowiedź.\n\nDANE ZGŁOSZENIA\n- Klient: {{ $json.imie_nazwisko }} (imię: {{ $json.imie }})\n- Typ zgłoszenia: {{ $json.typ }}\n- Numer zamówienia: {{ $json.nr_zamowienia }}\n- Produkty: {{ $json.produkty }}\n- Dni od dostawy: {{ $json.dni_od_dostawy ?? 'brak' }}\n- Opis od klienta: {{ $json.opis }}\n\nDECYZJA SYSTEMU (podjęta według regulaminu – NIE zmieniaj jej): {{ $json.decyzja }}\nŚcieżka: {{ $json.sciezka }}\n\nCO NAPISAĆ W ZALEŻNOŚCI OD ŚCIEŻKI\n- zwrot_akceptacja: potwierdź przyjęcie zwrotu. Poproś o odesłanie produktu w ciągu 14 dni na adres: VitaForge, ul. Magazynowa 1, 00-001 Warszawa, z numerem zamówienia w paczce. Pieniądze wrócą w ciągu 14 dni od otrzymania paczki.\n- zwrot_po_terminie: uprzejmie wyjaśnij, że 14-dniowy termin na zwrot minął. Jeśli produkt jest wadliwy, zaproponuj złożenie reklamacji.\n- reklamacja: potwierdź przyjęcie reklamacji. Napisz, że zespół rozpatrzy ją w ciągu 14 dni i może poprosić o zdjęcia produktu.\n- brak_zamowienia: poproś o sprawdzenie numeru zamówienia (format VF-1234) i ponowne wysłanie zgłoszenia.\n- nie_dostarczone: poinformuj, że zamówienie jest jeszcze w drodze i zwrot można zgłosić po jego otrzymaniu.\n\nZASADY ODPOWIEDZI\n- po polsku, uprzejmie, maksymalnie 120 słów, zwracaj się do klienta po imieniu,\n- jeśli klient jest zdenerwowany, zacznij od zrozumienia i przeprosin za kłopot,\n- nie obiecuj niczego, czego nie ma w zasadach powyżej,\n- podpis: Zespół obsługi klienta VitaForge.\n\nKLASYFIKACJA\n- kategoria: jedna z [uszkodzony produkt, niezgodność z zamówieniem, nie spełnia oczekiwań, zmiana decyzji, problem z dostawą, inne]\n- sentyment: jeden z [pozytywny, neutralny, negatywny]\n- priorytet: jeden z [niski, średni, wysoki] – \"wysoki\", gdy klient jest bardzo zdenerwowany, grozi złą opinią lub problem dotyczy bezpieczeństwa/zdrowia\n- podsumowanie: jedno zdanie dla zespołu, o co chodzi",
+        "hasOutputParser": true
+      }
+    },
+    {
+      "id": "03abe3fe-a245-4a21-ad0e-c4e9850b5fec",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        600,
+        520
+      ],
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        },
+        "modelName": "models/gemini-3.5-flash-lite"
+      }
+    },
+    {
+      "id": "f81dd796-63b1-4986-9185-a0f4857538ae",
+      "name": "Format odpowiedzi (JSON)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        520
+      ],
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"kategoria\": \"uszkodzony produkt\",\n  \"sentyment\": \"negatywny\",\n  \"priorytet\": \"wysoki\",\n  \"podsumowanie\": \"Klient otrzymał pęknięty shaker i oczekuje wymiany.\",\n  \"odpowiedz_do_klienta\": \"Dzień dobry Anno, ...\"\n}"
+      }
+    },
+    {
+      "id": "1da9896c-6fd8-42a6-8a7c-a223f06a125e",
+      "name": "Wyślij odpowiedź do klienta",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1000,
+        300
+      ],
+      "webhookId": "28e35624-55b7-4828-b4ed-8056ce3f7c22",
+      "parameters": {
+        "sendTo": "={{ $('Sprawdź termin').item.json.email }}",
+        "subject": "=VitaForge – Twoje zgłoszenie ({{ $('Sprawdź termin').item.json.typ }}, zamówienie {{ $('Sprawdź termin').item.json.nr_zamowienia }})",
+        "emailType": "text",
+        "message": "={{ $('Analiza AI').item.json.output.odpowiedz_do_klienta }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "28c2b3a7-75cc-46ff-9580-d2038901ca66",
+      "name": "Zapisz w logu",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1220,
+        300
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Zgloszenia",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data_zgloszenia": "={{ $('Sprawdź termin').item.json.data_zgloszenia }}",
+            "nr_zamowienia": "={{ $('Sprawdź termin').item.json.nr_zamowienia }}",
+            "imie_nazwisko": "={{ $('Sprawdź termin').item.json.imie_nazwisko }}",
+            "email": "={{ $('Sprawdź termin').item.json.email }}",
+            "typ": "={{ $('Sprawdź termin').item.json.typ }}",
+            "opis": "={{ $('Sprawdź termin').item.json.opis }}",
+            "kategoria_ai": "={{ $('Analiza AI').item.json.output.kategoria }}",
+            "sentyment": "={{ $('Analiza AI').item.json.output.sentyment }}",
+            "priorytet": "={{ $('Analiza AI').item.json.output.priorytet }}",
+            "podsumowanie_ai": "={{ $('Analiza AI').item.json.output.podsumowanie }}",
+            "decyzja": "={{ $('Sprawdź termin').item.json.decyzja }}",
+            "status": "={{ $('Sprawdź termin').item.json.sciezka === 'reklamacja' ? 'do rozpatrzenia' : 'zamknięte – odpowiedź wysłana' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "data_zgloszenia",
+              "displayName": "data_zgloszenia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nr_zamowienia",
+              "displayName": "nr_zamowienia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "imie_nazwisko",
+              "displayName": "imie_nazwisko",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "typ",
+              "displayName": "typ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opis",
+              "displayName": "opis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kategoria_ai",
+              "displayName": "kategoria_ai",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentyment",
+              "displayName": "sentyment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priorytet",
+              "displayName": "priorytet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "podsumowanie_ai",
+              "displayName": "podsumowanie_ai",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decyzja",
+              "displayName": "decyzja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b25d5620-9900-4acf-affa-32f9e7b115c2",
+      "name": "Potrzebny człowiek?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d090f4a5-b381-4802-9f8d-a3b0555c4c6f",
+              "leftValue": "={{ $('Sprawdź termin').item.json.sciezka }}",
+              "rightValue": "reklamacja",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "09d5b04b-42bf-41f8-a9c3-d89bfdb99ec9",
+              "leftValue": "={{ $('Analiza AI').item.json.output.priorytet }}",
+              "rightValue": "wysoki",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "97fe240d-e686-4083-9189-4f1cc22cd485",
+      "name": "Powiadom zespół na Slacku",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1660,
+        200
+      ],
+      "webhookId": "b53f094f-cc65-426b-bf54-551b0b1ffb58",
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=🚨 *Nowe zgłoszenie do rozpatrzenia*\n*Klient:* {{ $('Sprawdź termin').item.json.imie_nazwisko }} ({{ $('Sprawdź termin').item.json.email }})\n*Zamówienie:* {{ $('Sprawdź termin').item.json.nr_zamowienia }} – {{ $('Sprawdź termin').item.json.produkty }}\n*Typ:* {{ $('Sprawdź termin').item.json.typ }} | *Priorytet:* {{ $('Analiza AI').item.json.output.priorytet }} | *Sentyment:* {{ $('Analiza AI').item.json.output.sentyment }}\n*Kategoria:* {{ $('Analiza AI').item.json.output.kategoria }}\n*Podsumowanie AI:* {{ $('Analiza AI').item.json.output.podsumowanie }}\n*Decyzja systemu:* {{ $('Sprawdź termin').item.json.decyzja }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Formularz zgłoszenia": {
+      "main": [
+        [
+          {
+            "node": "Znajdź zamówienie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Znajdź zamówienie": {
+      "main": [
+        [
+          {
+            "node": "Sprawdź termin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprawdź termin": {
+      "main": [
+        [
+          {
+            "node": "Analiza AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analiza AI": {
+      "main": [
+        [
+          {
+            "node": "Wyślij odpowiedź do klienta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wyślij odpowiedź do klienta": {
+      "main": [
+        [
+          {
+            "node": "Zapisz w logu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz w logu": {
+      "main": [
+        [
+          {
+            "node": "Potrzebny człowiek?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Potrzebny człowiek?": {
+      "main": [
+        [
+          {
+            "node": "Powiadom zespół na Slacku",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analiza AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format odpowiedzi (JSON)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analiza AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Warsaw"
+  },
+  "pinData": {}
+}
