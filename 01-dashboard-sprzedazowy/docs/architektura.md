@@ -27,10 +27,10 @@ flowchart TB
     K --> D["build_dashboard.py<br/>→ dashboard/index.html<br/>(interaktywny, offline,<br/>alerty tygodnia z kpis.py)"]
     K --> RP["build_report.py<br/>→ PDF · e-mail HTML · summary.json"]
     K --> T["tests/<br/>czyszczenie · test wsteczny alertów<br/>zgodność dashboard = raport"]
-    RP --> N["notify.py<br/>→ webhook Make"]
+    RP --> N["notify.py<br/>→ webhook Make<br/>(w demo wyłączone)"]
     N --> M["Make (bramka z projektu 2):<br/>Magazyn → Gmail · Slack ·<br/>Google Sheets"]
 
-    GH["GitHub Actions<br/>co poniedziałek 7:00"] -.uruchamia.-> C
+    GH["GitHub Actions<br/>uruchamiany ręcznie<br/>(harmonogram pon. 7:00 wyłączony w demo)"] -.uruchamia.-> C
     D -.commit do repo.-> GP["GitHub Pages<br/>(z gałęzi main)"]
 ```
 

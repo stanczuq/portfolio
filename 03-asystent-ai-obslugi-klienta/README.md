@@ -109,7 +109,7 @@ Szczegóły i lista błędów: [`eval/results/`](eval/results).
 ## Wersja z modelem AI Claude
 
 Wersja w portfolio działa **na regułach i szablonach**, więc nie wymaga klucza, nic nie kosztuje i działa w przeglądarce każdej osoby odwiedzającej stronę.
-Wersja z modelem **Claude** jest już napisana i przetestowana. Włącza się ją bez zmian w kodzie: wystarczy wpisać klucz API do pliku `.env`.
+Wersja z modelem **Claude** jest już napisana i sprawdzona testem automatycznym na symulowanym API (bez prawdziwych wywołań modelu). Włącza się ją bez zmian w kodzie: wystarczy wpisać klucz API do pliku `.env`.
 
 | | Reguły (demo) | Z modelem Claude |
 |---|---|---|
